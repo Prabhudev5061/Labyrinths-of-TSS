@@ -1,45 +1,23 @@
-# 🎮 Game Assets Repository
+# Labyrinth of VDIT
 
-This repository contains the game assets created and collected for my personal game development project.
+**Labyrinth of VDIT** is a 2D side-scrolling game currently under development.
 
-## 📁 Contents
+The project repository contains the core game files, including the visual assets, game scenes, and scripts used to build and develop the game.
 
-The repository contains assets related to:
+---
 
-- 👾 Enemies
-- 🧍 Player
-- 🌍 World
-- 🖥️ UI
-
-## 🚧 Project Status
-
-**Private — In Development**
-
-This repository is actively being updated as new assets are created, modified, or added to the project.
-
-## 🎯 Purpose
-
-This repository is used to:
-
-- Store and organise game assets
-- Keep backups of important project files
-- Track changes using Git
-- Manage assets during game development
-- Maintain editable and source versions of assets
-
-## 🔒 Repository Access
-
-This is a private repository intended for personal use and development purposes.
-
-Please do not distribute, copy, modify, or use any assets from this repository without permission.
-
-## 📝 Asset Organisation
-
-Assets are organised into four main categories:
+## 📁 Project Structure
 
 ```text
-Game-Assets/
-├── Enemies/
-├── Player/
-├── World/
+Labyrinth-of-VDIT/
+│
+├── assets/
+│   ├── enemies/
+│   ├── player/
+│   ├── world/
+│   └── ui/
+│
+├── scenes/
+│
+└── scripts/
 └── UI/
