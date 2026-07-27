@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://buixh6l4t713m"]
+
+[ext_resource type="PackedScene" uid="uid://dp1x51tim7tas" path="res://scenes/player.tscn" id="1_g2h75"]
+
+[node name="level1" type="Node2D" unique_id=1556175344]
+
+[node name="CharacterBody2D" parent="." unique_id=528730770 instance=ExtResource("1_g2h75")]
+
+[node name="Camera2D" type="Camera2D" parent="CharacterBody2D" unique_id=1335221668]
+position = Vector2(-4, 19)
+zoom = Vector2(4, 4)
