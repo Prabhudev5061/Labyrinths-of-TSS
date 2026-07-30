@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dp1x51tim7tas"]
 
 [ext_resource type="Texture2D" uid="uid://c2d8hjgra772o" path="res://assets/Player/Colour1/_Idle.png" id="1_3vyb7"]
+[ext_resource type="Script" uid="uid://cqnnstcxvhmce" path="res://scripts/player.gd" id="1_g2els"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_g2els"]
 atlas = ExtResource("1_3vyb7")
@@ -81,17 +82,21 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rjicu"]
-radius = 4.0
-height = 26.0
+radius = 2.0
+height = 28.0
 
 [node name="CharacterBody2D" type="CharacterBody2D" unique_id=528730770]
+z_index = 5
+script = ExtResource("1_g2els")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1138592178]
+position = Vector2(-12.75, 8.5)
+scale = Vector2(0.7875, 0.7875)
 sprite_frames = SubResource("SpriteFrames_rjicu")
 animation = &"Idle"
 autoplay = "Idle"
 frame_progress = 0.23808575
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1524077442]
-position = Vector2(-5, 22)
+position = Vector2(-16, 26)
 shape = SubResource("CapsuleShape2D_rjicu")
