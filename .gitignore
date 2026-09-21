@@ -16,3 +16,7 @@
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Local-only Godot AI addon
+/addons/godot_ai/
+/addons/.godot_ai_update/
