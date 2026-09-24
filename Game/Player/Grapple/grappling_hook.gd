@@ -12,7 +12,7 @@ signal grapple_released(exit_velocity: Vector2)
 
 var connected_anchor: GrappleAnchor = null
 var current_target_point: Vector2 = Vector2.ZERO
-var is_connected: bool = false
+var is_attached: bool = false
 var player_body: CharacterBody2D = null
 
 func _ready() -> void:
@@ -22,11 +22,11 @@ func setup(player: CharacterBody2D) -> void:
 	player_body = player
 
 func _process(_delta: float) -> void:
-	if is_connected:
+	if is_attached:
 		queue_redraw()
 
 func _draw() -> void:
-	if is_connected and is_instance_valid(connected_anchor):
+	if is_attached and is_instance_valid(connected_anchor):
 		var local_start := Vector2.ZERO
 		var local_end := to_local(connected_anchor.get_anchor_point())
 		draw_line(local_start, local_end, rope_color, rope_width, true)
@@ -61,14 +61,14 @@ func _has_line_of_sight(from_pos: Vector2, to_pos: Vector2) -> bool:
 	return result.is_empty()
 
 func fire_hook() -> bool:
-	if is_connected:
+	if is_attached:
 		release_hook()
 		return false
 		
 	var anchor := find_nearest_anchor()
 	if anchor:
 		connected_anchor = anchor
-		is_connected = true
+		is_attached = true
 		current_target_point = anchor.get_anchor_point()
 		grapple_connected.emit(anchor)
 		queue_redraw()
@@ -77,7 +77,7 @@ func fire_hook() -> bool:
 	return false
 
 func apply_grapple_physics(delta: float) -> void:
-	if not is_connected or not is_instance_valid(connected_anchor) or player_body == null:
+	if not is_attached or not is_instance_valid(connected_anchor) or player_body == null:
 		return
 		
 	var anchor_pos := connected_anchor.get_anchor_point()
@@ -95,8 +95,8 @@ func apply_grapple_physics(delta: float) -> void:
 	player_body.velocity = player_body.velocity.move_toward(pull, pull_force * rope_stiffness * delta)
 
 func release_hook() -> void:
-	if is_connected:
-		is_connected = false
+	if is_attached:
+		is_attached = false
 		var exit_vel := player_body.velocity if player_body else Vector2.ZERO
 		connected_anchor = null
 		grapple_released.emit(exit_vel)

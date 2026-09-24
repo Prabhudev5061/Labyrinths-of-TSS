@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 		var target_name := "None"
 		if player_ref.target_lock_system and player_ref.target_lock_system.is_locked():
 			var t := player_ref.target_lock_system.get_lock_target()
-			target_name = t.name if t else "None"
+			target_name = String(t.name) if t else "None"
 		var anchor_dist := "None"
 		if player_ref.grappling_hook:
 			# Pass check_los = false for lightweight distance-only telemetry

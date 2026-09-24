@@ -6,7 +6,7 @@ func enter() -> void:
 		player.animated_sprite.play("Jump")
 
 func physics_update(delta: float) -> void:
-	if not player.grappling_hook or not player.grappling_hook.is_connected:
+	if not player.grappling_hook or not player.grappling_hook.is_attached:
 		state_machine.change_state("Fall")
 		return
 		

@@ -30,7 +30,7 @@ func change_state(new_state_name: String) -> void:
 	if current_state == new_state:
 		return
 		
-	var from_name: String = current_state.name if current_state else ""
+	var from_name: String = String(current_state.name) if current_state else ""
 	if current_state:
 		current_state.exit()
 		
@@ -51,4 +51,4 @@ func handle_input(event: InputEvent) -> void:
 		current_state.handle_input(event)
 
 func get_current_state_name() -> String:
-	return current_state.name if current_state else "None"
+	return String(current_state.name) if current_state else "None"

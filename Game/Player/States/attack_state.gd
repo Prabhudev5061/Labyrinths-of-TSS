@@ -15,9 +15,6 @@ func enter() -> void:
 	_hitbox_active = false
 	_combo_queued = false
 	
-	var weapon: WeaponData = player.current_weapon
-	var effective_duration := attack_duration / (weapon.attack_speed if weapon else 1.0)
-	
 	# Forward lunge impulse
 	player.velocity.x = player.facing_direction * 45.0
 	
