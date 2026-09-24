@@ -1,0 +1,189 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Game/Player/player.gd" id="1_player"]
+[ext_resource type="SpriteFrames" path="res://Game/Player/player_sprite_frames.tres" id="2_frames"]
+[ext_resource type="Script" path="res://Game/Components/hitbox_component.gd" id="3_hitbox"]
+[ext_resource type="Script" path="res://Game/Components/hurtbox_component.gd" id="4_hurtbox"]
+[ext_resource type="Script" path="res://Game/Components/health_component.gd" id="5_health"]
+[ext_resource type="Script" path="res://Game/Components/invulnerability_component.gd" id="6_invuln"]
+[ext_resource type="Script" path="res://Game/Components/parry_component.gd" id="7_parry"]
+[ext_resource type="Script" path="res://Game/Components/stealth_component.gd" id="8_stealth"]
+[ext_resource type="Script" path="res://Game/Player/Targeting/target_lock_system.gd" id="9_target"]
+[ext_resource type="Script" path="res://Game/Player/Grapple/grappling_hook.gd" id="10_grapple"]
+[ext_resource type="Script" path="res://Game/Player/Camera/player_camera.gd" id="11_camera"]
+[ext_resource type="Script" path="res://Game/Player/States/player_state_machine.gd" id="12_sm"]
+[ext_resource type="Script" path="res://Game/Player/States/idle_state.gd" id="13_idle"]
+[ext_resource type="Script" path="res://Game/Player/States/move_state.gd" id="14_move"]
+[ext_resource type="Script" path="res://Game/Player/States/jump_state.gd" id="15_jump"]
+[ext_resource type="Script" path="res://Game/Player/States/fall_state.gd" id="16_fall"]
+[ext_resource type="Script" path="res://Game/Player/States/crouch_state.gd" id="17_crouch"]
+[ext_resource type="Script" path="res://Game/Player/States/roll_state.gd" id="18_roll"]
+[ext_resource type="Script" path="res://Game/Player/States/attack_state.gd" id="19_attack"]
+[ext_resource type="Script" path="res://Game/Player/States/heavy_attack_state.gd" id="20_heavy"]
+[ext_resource type="Script" path="res://Game/Player/States/stealth_attack_state.gd" id="21_stealth_atk"]
+[ext_resource type="Script" path="res://Game/Player/States/plunging_attack_state.gd" id="22_plunge"]
+[ext_resource type="Script" path="res://Game/Player/States/block_state.gd" id="23_block"]
+[ext_resource type="Script" path="res://Game/Player/States/aim_state.gd" id="24_aim"]
+[ext_resource type="Script" path="res://Game/Player/States/grapple_state.gd" id="25_grapple_state"]
+[ext_resource type="Script" path="res://Game/Player/States/hit_state.gd" id="26_hit"]
+[ext_resource type="Script" path="res://Game/Player/States/dead_state.gd" id="27_dead"]
+[ext_resource type="Script" path="res://Game/Components/stamina_component.gd" id="28_stamina"]
+[ext_resource type="Script" path="res://Game/Player/Inventory/player_inventory.gd" id="29_inv"]
+[ext_resource type="PackedScene" path="res://UI/Inventory/inventory_ui.tscn" id="30_inv_ui"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_stand"]
+radius = 7.0
+height = 28.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_crouch"]
+radius = 7.0
+height = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_melee"]
+radius = 18.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
+radius = 8.0
+height = 28.0
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(-12, -4)
+scale = Vector2(0.8, 0.8)
+sprite_frames = ExtResource("2_frames")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="StandCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("CapsuleShape2D_stand")
+
+[node name="CrouchCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, 8)
+shape = SubResource("CapsuleShape2D_crouch")
+disabled = true
+
+[node name="CeilingRayCast" type="RayCast2D" parent="."]
+position = Vector2(0, 6)
+target_position = Vector2(0, -22)
+collision_mask = 1
+
+[node name="PlungeRayCast" type="RayCast2D" parent="."]
+target_position = Vector2(0, 160)
+collision_mask = 4
+collide_with_areas = true
+collide_with_bodies = true
+
+[node name="StealthRayCast" type="RayCast2D" parent="."]
+position = Vector2(0, 4)
+target_position = Vector2(38, 0)
+collision_mask = 4
+collide_with_areas = true
+collide_with_bodies = true
+
+[node name="MeleeHitbox" type="Area2D" parent="."]
+position = Vector2(24, 0)
+collision_layer = 8
+collision_mask = 4
+monitoring = false
+monitorable = false
+script = ExtResource("3_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MeleeHitbox"]
+shape = SubResource("CircleShape2D_melee")
+
+[node name="HurtboxComponent" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 16
+script = ExtResource("4_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
+position = Vector2(0, 2)
+shape = SubResource("CapsuleShape2D_hurt")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("5_health")
+max_health = 100.0
+
+[node name="InvulnerabilityComponent" type="Node" parent="."]
+script = ExtResource("6_invuln")
+default_iframe_duration = 0.35
+
+[node name="ParryComponent" type="Node" parent="."]
+script = ExtResource("7_parry")
+default_parry_window = 0.18
+
+[node name="StealthComponent" type="Node" parent="."]
+script = ExtResource("8_stealth")
+
+[node name="TargetLockSystem" type="Node" parent="."]
+script = ExtResource("9_target")
+
+[node name="GrapplingHook" type="Node2D" parent="."]
+script = ExtResource("10_grapple")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+script = ExtResource("11_camera")
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("12_sm")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("13_idle")
+
+[node name="Move" type="Node" parent="StateMachine"]
+script = ExtResource("14_move")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("15_jump")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("16_fall")
+
+[node name="Crouch" type="Node" parent="StateMachine"]
+script = ExtResource("17_crouch")
+
+[node name="Roll" type="Node" parent="StateMachine"]
+script = ExtResource("18_roll")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("19_attack")
+
+[node name="HeavyAttack" type="Node" parent="StateMachine"]
+script = ExtResource("20_heavy")
+
+[node name="StealthAttack" type="Node" parent="StateMachine"]
+script = ExtResource("21_stealth_atk")
+
+[node name="PlungingAttack" type="Node" parent="StateMachine"]
+script = ExtResource("22_plunge")
+
+[node name="Block" type="Node" parent="StateMachine"]
+script = ExtResource("23_block")
+
+[node name="Aim" type="Node" parent="StateMachine"]
+script = ExtResource("24_aim")
+
+[node name="Grapple" type="Node" parent="StateMachine"]
+script = ExtResource("25_grapple_state")
+
+[node name="Hit" type="Node" parent="StateMachine"]
+script = ExtResource("26_hit")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("27_dead")
+
+[node name="StaminaComponent" type="Node" parent="."]
+script = ExtResource("28_stamina")
+
+[node name="PlayerInventory" type="Node" parent="."]
+script = ExtResource("29_inv")
+
+[node name="InventoryUI" parent="." instance=ExtResource("30_inv_ui")]

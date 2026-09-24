@@ -1,0 +1,359 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Idle.png" id="1_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Run.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Jump.png" id="3_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Fall.png" id="4_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Roll.png" id="5_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Crouch.png" id="6_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_CrouchWalk.png" id="7_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Attack.png" id="8_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_AttackCombo.png" id="9_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Hit.png" id="10_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Death.png" id="11_tex"]
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_0"]
+atlas = ExtResource("1_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_1"]
+atlas = ExtResource("1_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_2"]
+atlas = ExtResource("1_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_3"]
+atlas = ExtResource("1_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_4"]
+atlas = ExtResource("1_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_5"]
+atlas = ExtResource("1_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_6"]
+atlas = ExtResource("1_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_7"]
+atlas = ExtResource("1_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_8"]
+atlas = ExtResource("1_tex")
+region = Rect2(960, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_9"]
+atlas = ExtResource("1_tex")
+region = Rect2(1080, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_3"]
+atlas = ExtResource("2_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_4"]
+atlas = ExtResource("2_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_5"]
+atlas = ExtResource("2_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_6"]
+atlas = ExtResource("2_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_7"]
+atlas = ExtResource("2_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_8"]
+atlas = ExtResource("2_tex")
+region = Rect2(960, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_9"]
+atlas = ExtResource("2_tex")
+region = Rect2(1080, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Jump_0"]
+atlas = ExtResource("3_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Jump_1"]
+atlas = ExtResource("3_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Jump_2"]
+atlas = ExtResource("3_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Fall_0"]
+atlas = ExtResource("4_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Fall_1"]
+atlas = ExtResource("4_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Fall_2"]
+atlas = ExtResource("4_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_0"]
+atlas = ExtResource("5_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_1"]
+atlas = ExtResource("5_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_2"]
+atlas = ExtResource("5_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_3"]
+atlas = ExtResource("5_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_4"]
+atlas = ExtResource("5_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_5"]
+atlas = ExtResource("5_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_6"]
+atlas = ExtResource("5_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_7"]
+atlas = ExtResource("5_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_8"]
+atlas = ExtResource("5_tex")
+region = Rect2(960, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_9"]
+atlas = ExtResource("5_tex")
+region = Rect2(1080, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_10"]
+atlas = ExtResource("5_tex")
+region = Rect2(1200, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Roll_11"]
+atlas = ExtResource("5_tex")
+region = Rect2(1320, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Crouch_0"]
+atlas = ExtResource("6_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_0"]
+atlas = ExtResource("7_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_1"]
+atlas = ExtResource("7_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_2"]
+atlas = ExtResource("7_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_3"]
+atlas = ExtResource("7_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_4"]
+atlas = ExtResource("7_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_5"]
+atlas = ExtResource("7_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_6"]
+atlas = ExtResource("7_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_CrouchWalk_7"]
+atlas = ExtResource("7_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_0"]
+atlas = ExtResource("8_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_1"]
+atlas = ExtResource("8_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_2"]
+atlas = ExtResource("8_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_3"]
+atlas = ExtResource("8_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_0"]
+atlas = ExtResource("9_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_1"]
+atlas = ExtResource("9_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_2"]
+atlas = ExtResource("9_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_3"]
+atlas = ExtResource("9_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_4"]
+atlas = ExtResource("9_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_5"]
+atlas = ExtResource("9_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_6"]
+atlas = ExtResource("9_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_7"]
+atlas = ExtResource("9_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_8"]
+atlas = ExtResource("9_tex")
+region = Rect2(960, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_AttackCombo_9"]
+atlas = ExtResource("9_tex")
+region = Rect2(1080, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Hit_0"]
+atlas = ExtResource("10_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_0"]
+atlas = ExtResource("11_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_1"]
+atlas = ExtResource("11_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_2"]
+atlas = ExtResource("11_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_3"]
+atlas = ExtResource("11_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_4"]
+atlas = ExtResource("11_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_5"]
+atlas = ExtResource("11_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_6"]
+atlas = ExtResource("11_tex")
+region = Rect2(720, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_7"]
+atlas = ExtResource("11_tex")
+region = Rect2(840, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_8"]
+atlas = ExtResource("11_tex")
+region = Rect2(960, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Death_9"]
+atlas = ExtResource("11_tex")
+region = Rect2(1080, 0, 120, 80)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_2")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_3")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_4")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_5")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_6")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_7")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_8")}, {"duration": 1.0, "texture": SubResource("Atlas_Idle_9")}],
+"loop": true,
+"name": &"Idle",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Run_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_2")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_3")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_4")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_5")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_6")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_7")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_8")}, {"duration": 1.0, "texture": SubResource("Atlas_Run_9")}],
+"loop": true,
+"name": &"Run",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Jump_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Jump_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Jump_2")}],
+"loop": false,
+"name": &"Jump",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Fall_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Fall_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Fall_2")}],
+"loop": true,
+"name": &"Fall",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Roll_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_2")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_3")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_4")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_5")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_6")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_7")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_8")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_9")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_10")}, {"duration": 1.0, "texture": SubResource("Atlas_Roll_11")}],
+"loop": false,
+"name": &"Roll",
+"speed": 16.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Crouch_0")}],
+"loop": true,
+"name": &"Crouch",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_0")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_1")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_2")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_3")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_4")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_5")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_6")}, {"duration": 1.0, "texture": SubResource("Atlas_CrouchWalk_7")}],
+"loop": true,
+"name": &"CrouchWalk",
+"speed": 8.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Attack_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Attack_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Attack_2")}, {"duration": 1.0, "texture": SubResource("Atlas_Attack_3")}],
+"loop": false,
+"name": &"Attack",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_0")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_1")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_2")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_3")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_4")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_5")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_6")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_7")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_8")}, {"duration": 1.0, "texture": SubResource("Atlas_AttackCombo_9")}],
+"loop": false,
+"name": &"AttackCombo",
+"speed": 14.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Hit_0")}],
+"loop": false,
+"name": &"Hit",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_Death_0")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_1")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_2")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_3")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_4")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_5")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_6")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_7")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_8")}, {"duration": 1.0, "texture": SubResource("Atlas_Death_9")}],
+"loop": false,
+"name": &"Death",
+"speed": 10.0
+}]

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://Data/Equipment/armor_data.gd" id="1_arm"]
+
+[resource]
+script = ExtResource("1_arm")
+id = "basic_armor"
+armor_name = "VDIT Guard Armor"
+description = "Standard issued armor for labyrinth explorers. Offers balanced protection with optimal mobility."
+quality = 1
+base_defense = 12.0
+poise = 20.0
+weight = 12.0
+stealth_modifier = 1.0

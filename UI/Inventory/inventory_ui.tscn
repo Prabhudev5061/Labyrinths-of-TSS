@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Inventory/inventory_ui.gd" id="1_inv"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_panel"]
+bg_color = Color(0.09, 0.1, 0.13, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.65, 0.25, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[node name="InventoryUI" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_inv")
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(500, 310)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 13
+text = "ADVENTURER'S INVENTORY & LOADOUT"
+horizontal_alignment = 1
+
+[node name="LoadoutLabel" type="Label" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 9
+text = "Equipped: [Melee: None] [Ranged: None] [Armor: None]"
+horizontal_alignment = 1
+
+[node name="CategoryHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="ContentHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="LeftVBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ItemList" type="ItemList" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/LeftVBox"]
+custom_minimum_size = Vector2(210, 160)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+
+[node name="RightVBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailName" type="Label" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/RightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "Select an Item"
+
+[node name="DetailCategory" type="Label" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/RightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 9
+text = "Category: -"
+
+[node name="DetailStats" type="Label" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/RightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 9
+text = "Stats: -"
+
+[node name="DetailDesc" type="Label" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/RightVBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "Description here..."
+autowrap_mode = 2
+
+[node name="ActionButton" type="Button" parent="CenterContainer/PanelContainer/MainVBox/ContentHBox/RightVBox"]
+custom_minimum_size = Vector2(100, 24)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 9
+text = "Equip"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.7, 0.3, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="BottomHBox" type="HBoxContainer" parent="CenterContainer/PanelContainer/MainVBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MainVBox/BottomHBox"]
+custom_minimum_size = Vector2(80, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Close [Tab]"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://Data/Weapons/weapon_data.gd" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+id = "bow"
+weapon_name = "Recurve Bow"
+description = "A lightweight wooden bow firing sharpened arrows across long sightlines."
+category = 1
+weapon_type = 3
+quality = 1
+base_damage = 22.0
+attack_speed = 1.0
+range_reach = 300.0
+stagger_rating = 0.3
+stamina_cost = 15.0
+two_handed = true
+projectile_speed = 500.0
+dual_wield = false

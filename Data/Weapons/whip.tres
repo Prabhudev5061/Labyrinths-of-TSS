@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://Data/Weapons/weapon_data.gd" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+id = "whip"
+weapon_name = "Thorned Whip"
+description = "A flexible whip covering expansive arcs and sweeping through enemy lines with rapid reach."
+category = 0
+weapon_type = 2
+quality = 1
+base_damage = 20.0
+attack_speed = 1.15
+range_reach = 75.0
+stagger_rating = 0.25
+stamina_cost = 12.0
+two_handed = false
+projectile_speed = 0.0
+dual_wield = false
