@@ -9,6 +9,7 @@ var _update_timer: float = 0.0
 const UPDATE_INTERVAL: float = 0.1 # Throttle telemetry string building to 10 FPS
 
 func _ready() -> void:
+	visible = false
 	var version_str: String = ProjectSettings.get_setting("application/config/version", "0.1.0")
 	version_label.text = "Version: " + version_str
 

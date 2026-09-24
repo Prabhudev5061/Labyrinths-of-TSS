@@ -30,6 +30,9 @@
 [ext_resource type="Resource" path="res://Data/Weapons/bow.tres" id="28_wpn_bow"]
 [ext_resource type="Resource" path="res://Data/Weapons/sniper.tres" id="29_wpn_sniper"]
 [ext_resource type="Resource" path="res://Data/Weapons/arthurs_guns.tres" id="30_wpn_guns"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Props/light_cookie.png" id="31_light"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Props/wall_torch.png" id="32_torch"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Props/torch_flame.png" id="33_flame"]
 
 [sub_resource type="RectangleShape2D" id="Rect_G1"]
 size = Vector2(440, 32)
@@ -412,3 +415,131 @@ position = Vector2(3820, 268)
 
 [node name="PortalGate" parent="." instance=ExtResource("15_gate")]
 position = Vector2(4560, 240)
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="CanvasModulate" type="CanvasModulate" parent="Lighting"]
+color = Color(0.76, 0.78, 0.85, 1)
+
+[node name="Torch_Spawn" type="Node2D" parent="Lighting"]
+position = Vector2(180, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Spawn"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Spawn"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Spawn"]
+position = Vector2(0, -7)
+color = Color(1, 0.74, 0.42, 1)
+energy = 0.85
+texture = ExtResource("31_light")
+texture_scale = 1.6
+
+[node name="Torch_Tunnel" type="Node2D" parent="Lighting"]
+position = Vector2(520, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Tunnel"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Tunnel"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Tunnel"]
+position = Vector2(0, -7)
+color = Color(1, 0.74, 0.42, 1)
+energy = 0.85
+texture = ExtResource("31_light")
+texture_scale = 1.6
+
+[node name="Torch_Stealth" type="Node2D" parent="Lighting"]
+position = Vector2(1000, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Stealth"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Stealth"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Stealth"]
+position = Vector2(0, -7)
+color = Color(1, 0.74, 0.42, 1)
+energy = 0.85
+texture = ExtResource("31_light")
+texture_scale = 1.6
+
+[node name="Torch_Mage" type="Node2D" parent="Lighting"]
+position = Vector2(2060, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Mage"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Mage"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Mage"]
+position = Vector2(0, -7)
+color = Color(1, 0.74, 0.42, 1)
+energy = 0.85
+texture = ExtResource("31_light")
+texture_scale = 1.6
+
+[node name="Torch_Arsenal" type="Node2D" parent="Lighting"]
+position = Vector2(2800, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Arsenal"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Arsenal"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Arsenal"]
+position = Vector2(0, -7)
+color = Color(1, 0.74, 0.42, 1)
+energy = 0.85
+texture = ExtResource("31_light")
+texture_scale = 1.6
+
+[node name="Torch_Smith" type="Node2D" parent="Lighting"]
+position = Vector2(3120, 246)
+
+[node name="WallTorch" type="Sprite2D" parent="Lighting/Torch_Smith"]
+texture = ExtResource("32_torch")
+
+[node name="TorchFlame" type="Sprite2D" parent="Lighting/Torch_Smith"]
+position = Vector2(0, -7)
+texture = ExtResource("33_flame")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lighting/Torch_Smith"]
+position = Vector2(0, -7)
+color = Color(1, 0.65, 0.35, 1)
+energy = 1.1
+texture = ExtResource("31_light")
+texture_scale = 1.8
+
+[node name="Light_Shrine" type="PointLight2D" parent="Lighting"]
+position = Vector2(3580, 240)
+color = Color(0.35, 0.75, 1, 1)
+energy = 1.0
+texture = ExtResource("31_light")
+texture_scale = 1.8
+
+[node name="Light_Seer" type="PointLight2D" parent="Lighting"]
+position = Vector2(3820, 240)
+color = Color(0.78, 0.45, 1, 1)
+energy = 1.0
+texture = ExtResource("31_light")
+texture_scale = 1.8
+
+[node name="Light_Portal" type="PointLight2D" parent="Lighting"]
+position = Vector2(4560, 230)
+color = Color(0.4, 0.85, 1, 1)
+energy = 1.2
+texture = ExtResource("31_light")
+texture_scale = 2.2

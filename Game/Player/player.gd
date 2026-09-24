@@ -229,7 +229,7 @@ func update_facing() -> void:
 		
 	if weapon_visual:
 		weapon_visual.flip_h = (facing_direction < 0)
-		weapon_visual.position.x = facing_direction * 10.0
+		weapon_visual.position.x = facing_direction * 6.0
 
 func set_crouch_collision(is_crouching: bool) -> void:
 	if stand_collision:
@@ -329,8 +329,12 @@ func _update_weapon_visual() -> void:
 		return
 	if current_weapon and current_weapon.has_method("get_visual_texture"):
 		var tex: Texture2D = current_weapon.get_visual_texture()
-		weapon_visual.texture = tex
-		weapon_visual.visible = (tex != null)
+		if current_weapon.category == WeaponData.Category.RANGED and tex != null:
+			weapon_visual.texture = tex
+			weapon_visual.visible = true
+			weapon_visual.position = Vector2(facing_direction * 6.0, -2.0)
+		else:
+			weapon_visual.visible = false
 	else:
 		weapon_visual.visible = false
 
