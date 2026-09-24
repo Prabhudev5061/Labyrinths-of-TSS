@@ -11,6 +11,11 @@
 [ext_resource type="Texture2D" uid="uid://78lhwgfi8272" path="res://Legacy/Assets/Player/Colour1/_AttackCombo.png" id="9_tex"]
 [ext_resource type="Texture2D" uid="uid://cskp1ehnyqyjo" path="res://Legacy/Assets/Player/Colour1/_Hit.png" id="10_tex"]
 [ext_resource type="Texture2D" uid="uid://dl4k7qbebrxa6" path="res://Legacy/Assets/Player/Colour1/_Death.png" id="11_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_Attack2NoMovement.png" id="12_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_CrouchAttack.png" id="13_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_JumpFallInbetween.png" id="14_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_WallHang.png" id="15_tex"]
+[ext_resource type="Texture2D" path="res://Legacy/Assets/Player/Colour1/_AttackNoMovement.png" id="16_tex"]
 
 [sub_resource type="AtlasTexture" id="Atlas_Attack_0"]
 atlas = ExtResource("8_tex")
@@ -296,6 +301,74 @@ region = Rect2(960, 0, 120, 80)
 atlas = ExtResource("2_tex")
 region = Rect2(1080, 0, 120, 80)
 
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_0"]
+atlas = ExtResource("12_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_1"]
+atlas = ExtResource("12_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_2"]
+atlas = ExtResource("12_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_3"]
+atlas = ExtResource("12_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_4"]
+atlas = ExtResource("12_tex")
+region = Rect2(480, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Heavy_5"]
+atlas = ExtResource("12_tex")
+region = Rect2(600, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Stealth_0"]
+atlas = ExtResource("13_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Stealth_1"]
+atlas = ExtResource("13_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Stealth_2"]
+atlas = ExtResource("13_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Stealth_3"]
+atlas = ExtResource("13_tex")
+region = Rect2(360, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Plunge_0"]
+atlas = ExtResource("14_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Plunge_1"]
+atlas = ExtResource("14_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Grapple_0"]
+atlas = ExtResource("15_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Parry_0"]
+atlas = ExtResource("16_tex")
+region = Rect2(0, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Parry_1"]
+atlas = ExtResource("16_tex")
+region = Rect2(120, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Parry_2"]
+atlas = ExtResource("16_tex")
+region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="Atlas_Parry_3"]
+atlas = ExtResource("16_tex")
+region = Rect2(360, 0, 120, 80)
 [resource]
 animations = [{
 "frames": [{
@@ -565,4 +638,88 @@ animations = [{
 "loop": 1,
 "name": &"Run",
 "speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Heavy_5")
+}],
+"loop": 0,
+"name": &"HeavyAttack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Stealth_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Stealth_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Stealth_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Stealth_3")
+}],
+"loop": 0,
+"name": &"StealthAttack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Plunge_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Plunge_1")
+}],
+"loop": 0,
+"name": &"PlungingAttack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Grapple_0")
+}],
+"loop": 1,
+"name": &"Grapple",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Crouch_0")
+}],
+"loop": 1,
+"name": &"Block",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Parry_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Parry_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Parry_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Parry_3")
+}],
+"loop": 0,
+"name": &"Parry",
+"speed": 14.0
 }]

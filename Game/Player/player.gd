@@ -47,6 +47,7 @@ var active_boss_modifier: BossModifier = null
 
 @onready var state_machine: PlayerStateMachine = $StateMachine
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var weapon_visual: Sprite2D = get_node_or_null("WeaponVisual")
 @onready var stand_collision: CollisionShape2D = $StandCollision
 @onready var crouch_collision: CollisionShape2D = $CrouchCollision
 @onready var ceiling_raycast: RayCast2D = $CeilingRayCast
@@ -99,6 +100,8 @@ func _ready() -> void:
 		hurtbox_component.get_resistance_callback = Callable(self, "get_effective_resistance_multiplier")
 		hurtbox_component.attack_parried.connect(_on_attack_parried)
 		
+	if grappling_hook == null and has_node("GrapplingHook"):
+		grappling_hook = $GrapplingHook
 	if grappling_hook:
 		grappling_hook.setup(self)
 		
@@ -118,6 +121,7 @@ func _ready() -> void:
 		state_machine.initialize(self)
 		
 	set_crouch_collision(false)
+	_update_weapon_visual()
 	update_facing()
 
 func _load_initial_inventory() -> void:
@@ -222,6 +226,10 @@ func update_facing() -> void:
 		
 	if stealth_raycast:
 		stealth_raycast.target_position = Vector2(facing_direction * 38.0, 0)
+		
+	if weapon_visual:
+		weapon_visual.flip_h = (facing_direction < 0)
+		weapon_visual.position.x = facing_direction * 10.0
 
 func set_crouch_collision(is_crouching: bool) -> void:
 	if stand_collision:
@@ -296,6 +304,7 @@ func equip_weapon(weapon: WeaponData) -> void:
 		equipped_ranged_weapon = weapon
 		
 	current_weapon = weapon
+	_update_weapon_visual()
 	update_facing()
 	weapon_changed.emit(current_weapon)
 
@@ -311,8 +320,19 @@ func unequip_weapon(weapon: WeaponData) -> void:
 		equipped_melee_weapon = null
 	if equipped_ranged_weapon == weapon:
 		equipped_ranged_weapon = null
+	_update_weapon_visual()
 	update_facing()
 	weapon_changed.emit(current_weapon)
+
+func _update_weapon_visual() -> void:
+	if weapon_visual == null:
+		return
+	if current_weapon and current_weapon.has_method("get_visual_texture"):
+		var tex: Texture2D = current_weapon.get_visual_texture()
+		weapon_visual.texture = tex
+		weapon_visual.visible = (tex != null)
+	else:
+		weapon_visual.visible = false
 
 func equip_armor(armor: ArmorData) -> void:
 	equipped_armor = armor

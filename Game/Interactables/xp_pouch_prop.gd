@@ -85,9 +85,15 @@ func _draw() -> void:
 	glow.a = 0.25
 	
 	# Glowing aura
-	draw_circle(Vector2(0, 0), 12.0, glow)
+	draw_circle(Vector2(0, 0), 14.0, glow)
 	
-	# Remains skull & pouch base
+	if pouch_data and pouch_data.has_method("get_icon"):
+		var icon_tex: Texture2D = pouch_data.get_icon()
+		if icon_tex:
+			draw_texture(icon_tex, Vector2(-16, -16))
+			return
+	
+	# Fallback remains skull & pouch base
 	draw_circle(Vector2(-3, 2), 4.0, Color(0.85, 0.82, 0.75)) # Skull
 	draw_circle(Vector2(-4, 1), 1.0, Color(0.15, 0.15, 0.15)) # Eye socket
 	draw_circle(Vector2(-2, 1), 1.0, Color(0.15, 0.15, 0.15)) # Eye socket

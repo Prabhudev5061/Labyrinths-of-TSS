@@ -555,6 +555,167 @@ func _init() -> void:
 		failed += 1
 	trader_reloc.queue_free()
 	test_player.queue_free()
+
+	# Test 20: Mechanics Test Level Fixtures & Structure
+	print("\n[TEST 20] Dedicated Mechanics Test Level Architecture...")
+	var test_level_scene: PackedScene = load("res://World/Levels/level_mechanics_test.tscn")
+	if test_level_scene == null:
+		print("FAILED: Could not load level_mechanics_test.tscn")
+		failed += 1
+	else:
+		var level_inst = test_level_scene.instantiate()
+		var has_spawn: bool = level_inst.has_node("PlayerSpawn")
+		var anchor_count: int = level_inst.get_node("GrappleAnchors").get_child_count() if level_inst.has_node("GrappleAnchors") else 0
+		var enemy_count: int = level_inst.get_node("Enemies").get_child_count() if level_inst.has_node("Enemies") else 0
+		var interactables = level_inst.get_node("Interactables") if level_inst.has_node("Interactables") else null
+		var weapon_count: int = level_inst.get_node("Weapons").get_child_count() if level_inst.has_node("Weapons") else 0
+		var has_portal: bool = level_inst.has_node("PortalGate")
+		
+		var has_smith: bool = interactables != null and (interactables.has_node("ForgingNPC") or interactables.has_node("Blacksmith"))
+		var has_trader: bool = interactables != null and (interactables.has_node("TraderNPC") or interactables.has_node("Trader"))
+		var has_seer: bool = interactables != null and (interactables.has_node("BuffProviderNPC") or interactables.has_node("Seer"))
+		var has_shrine: bool = interactables != null and (interactables.has_node("ShrineCheckpoint") or interactables.has_node("Shrine"))
+		
+		if has_spawn and anchor_count >= 3 and enemy_count >= 5 and weapon_count >= 6 and has_portal and has_smith and has_trader and has_seer and has_shrine:
+			print("PASSED: Mechanics test level validated (Spawn, %d Anchors, %d Enemies, %d Weapon Pickups, Sanctuary NPCs, Portal)" % [anchor_count, enemy_count, weapon_count])
+			passed += 1
+		else:
+			print("FAILED: Mechanics test level missing key fixtures: spawn=%s, anchors=%d, enemies=%d, weapons=%d, portal=%s, smith=%s, trader=%s, seer=%s, shrine=%s" % [has_spawn, anchor_count, enemy_count, weapon_count, has_portal, has_smith, has_trader, has_seer, has_shrine])
+			failed += 1
+		level_inst.queue_free()
+
+	# Test 21: Stealth Enemy Facing & Awareness State
+	print("\n[TEST 21] Stealth Enemy Facing (+1.0) and Unaware Condition...")
+	var stealth_enemy_scene: PackedScene = load("res://Game/Enemies/stealth_enemy.tscn")
+	if stealth_enemy_scene == null:
+		print("FAILED: Could not load stealth_enemy.tscn")
+		failed += 1
+	else:
+		var sentry = stealth_enemy_scene.instantiate()
+		sentry._ready()
+		if sentry.facing_direction == 1.0 and sentry.is_unaware():
+			print("PASSED: Stealth enemy spawns facing right (+1.0) and in UNAWARE state")
+			passed += 1
+		else:
+			print("FAILED: Stealth enemy facing or awareness incorrect: facing=%.1f, unaware=%s" % [sentry.facing_direction, sentry.is_unaware()])
+			failed += 1
+		sentry.queue_free()
+
+	# Test 22: Grapple Anchor Reach & Range Filtering
+	print("\n[TEST 22] Grapple Anchor Reach & Range Filtering (max_reach=220)...")
+	var player_grapple_inst = player_packed.instantiate()
+	player_grapple_inst.global_position = Vector2(0, 0)
+	
+	var anchor_near_packed: PackedScene = load("res://World/Environment/grapple_anchor.tscn")
+	var anchor_near = anchor_near_packed.instantiate()
+	anchor_near.global_position = Vector2(150, -50)
+	
+	var anchor_far = anchor_near_packed.instantiate()
+	anchor_far.global_position = Vector2(300, 0)
+	
+	var hook = player_grapple_inst.get_node_or_null("GrapplingHook")
+	if hook:
+		hook.setup(player_grapple_inst)
+	var best_anchor = hook.find_nearest_anchor(false, [anchor_near, anchor_far]) if hook else null
+	if best_anchor == anchor_near:
+		print("PASSED: Grapple hook found in-reach anchor (dist ~158px) and ignored out-of-reach anchor (300px)")
+		passed += 1
+	else:
+		print("FAILED: Grapple anchor detection failed: %s" % str(best_anchor))
+		failed += 1
+	anchor_near.queue_free()
+	anchor_far.queue_free()
+	player_grapple_inst.queue_free()
+
+	# Test 23: Magic Projectile Reflection & Parry Damage Multiplier
+	print("\n[TEST 23] Magic Projectile Parry Reflection & Damage Multiplier (2.0x)...")
+	var magic_scene: PackedScene = load("res://Game/Combat/magic_projectile.tscn")
+	var magic_proj = magic_scene.instantiate()
+	magic_proj.setup(Vector2(200, 0), Vector2(-1, 0), null)
+	magic_proj._ensure_hitbox()
+	
+	var initial_reflected: bool = magic_proj.is_reflected
+	var initial_damage: float = magic_proj.hitbox.attack_data.damage if magic_proj.hitbox and magic_proj.hitbox.attack_data else 18.0
+	
+	var reflector_node := Node2D.new()
+	magic_proj.reflect(reflector_node)
+	
+	var is_reflected_now: bool = magic_proj.is_reflected
+	var reflected_damage: float = magic_proj.hitbox.attack_data.damage if magic_proj.hitbox and magic_proj.hitbox.attack_data else 0.0
+	var target_layer: int = magic_proj.hitbox.collision_layer if magic_proj.hitbox else 0
+	var target_mask: int = magic_proj.hitbox.collision_mask if magic_proj.hitbox else 0
+	
+	if not initial_reflected and is_reflected_now and reflected_damage == initial_damage * 2.0 and target_layer == 8 and target_mask == 4:
+		print("PASSED: Magic projectile reflected: damage %.1f -> %.1f (2.0x), player layer=8, enemy mask=4" % [initial_damage, reflected_damage])
+		passed += 1
+	else:
+		print("FAILED: Projectile reflection parameters incorrect: reflected=%s, dmg=%.1f, layer=%d, mask=%d" % [is_reflected_now, reflected_damage, target_layer, target_mask])
+		failed += 1
+	reflector_node.queue_free()
+	magic_proj.queue_free()
+
+	# Test 24: Roll & Crouch Low-Tunnel Clearance
+	print("\n[TEST 24] Roll & Crouch Low-Tunnel Height Clearance...")
+	var player_crouch_test = player_packed.instantiate()
+	
+	var stand_col: CollisionShape2D = player_crouch_test.get_node_or_null("StandCollision")
+	var crouch_col: CollisionShape2D = player_crouch_test.get_node_or_null("CrouchCollision")
+	var stand_h: float = stand_col.shape.height if stand_col and stand_col.shape else 0.0
+	var crouch_h: float = crouch_col.shape.height if crouch_col and crouch_col.shape else 0.0
+	
+	if stand_h == 28.0 and crouch_h == 16.0:
+		print("PASSED: Stand height (28.0) and Crouch/Roll height (16.0) clearance correctly configured")
+		passed += 1
+	else:
+		print("FAILED: Crouch/Roll collision heights: stand=%.1f, crouch=%.1f" % [stand_h, crouch_h])
+		failed += 1
+	player_crouch_test.queue_free()
+
+	# Test 25: All 5 XP Pouch Tiers
+	print("\n[TEST 25] All 5 XP Pouch Tiers & Visual Icons...")
+	var pouch_files: Array[String] = [
+		"res://Data/Items/faint_xp_pouch.tres",
+		"res://Data/Items/lesser_xp_pouch.tres",
+		"res://Data/Items/refined_xp_pouch.tres",
+		"res://Data/Items/greater_xp_pouch.tres",
+		"res://Data/Items/grand_xp_pouch.tres"
+	]
+	var expected_vals: Array[int] = [50, 100, 250, 500, 1000]
+	var pouches_valid: bool = true
+	for i in range(pouch_files.size()):
+		var p_res: Resource = load(pouch_files[i])
+		if p_res == null or p_res.xp_value != expected_vals[i] or p_res.get_icon() == null:
+			pouches_valid = false
+			print("FAILED: Pouch tier %d failed validation: %s" % [i, pouch_files[i]])
+			break
+	if pouches_valid:
+		print("PASSED: All 5 XP pouch tiers (50, 100, 250, 500, 1000 XP) and icons validated")
+		passed += 1
+	else:
+		failed += 1
+
+	# Test 26: Weapon Visual Textures for All 6 Weapons
+	print("\n[TEST 26] Weapon Visual Textures for All 6 Weapons...")
+	var weapon_files: Array[String] = [
+		"res://Data/Weapons/sword.tres",
+		"res://Data/Weapons/halberd.tres",
+		"res://Data/Weapons/whip.tres",
+		"res://Data/Weapons/bow.tres",
+		"res://Data/Weapons/sniper.tres",
+		"res://Data/Weapons/arthurs_guns.tres"
+	]
+	var all_textures_valid: bool = true
+	for w_path in weapon_files:
+		var w_res: Resource = load(w_path)
+		if w_res == null or w_res.get_visual_texture() == null:
+			all_textures_valid = false
+			print("FAILED: Weapon visual texture missing for %s" % w_path)
+			break
+	if all_textures_valid:
+		print("PASSED: All 6 weapons have valid 2D visual textures loaded")
+		passed += 1
+	else:
+		failed += 1
 	
 	print("\n==================================================")
 	print("  TEST SUITE RESULTS: %d PASSED, %d FAILED" % [passed, failed])

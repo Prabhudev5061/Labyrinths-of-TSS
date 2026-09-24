@@ -11,7 +11,10 @@ func enter() -> void:
 	player.velocity = Vector2.ZERO
 	
 	if player.animated_sprite:
-		player.animated_sprite.play("Attack")
+		if player.animated_sprite.sprite_frames and player.animated_sprite.sprite_frames.has_animation("StealthAttack"):
+			player.animated_sprite.play("StealthAttack")
+		else:
+			player.animated_sprite.play("Attack")
 		
 	# Find the unaware enemy targeted
 	var target: Node2D = player.get_stealth_target()

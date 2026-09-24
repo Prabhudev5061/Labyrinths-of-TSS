@@ -22,6 +22,7 @@ enum Awareness {
 @export var attack_cooldown: float = 1.8
 @export var loot_table: LootTable = preload("res://Data/Loot/boss_loot_table.tres")
 @export var can_shoot_magic: bool = false
+@export var initial_facing_direction: float = -1.0
 
 var current_awareness: Awareness = Awareness.UNAWARE
 var facing_direction: float = -1.0
@@ -40,6 +41,8 @@ var magic_projectile_scene: PackedScene = preload("res://Game/Combat/magic_proje
 
 func _ready() -> void:
 	add_to_group("enemies")
+	facing_direction = initial_facing_direction
+	_update_facing()
 	
 	if health_component:
 		health_component.max_health = max_health
@@ -154,6 +157,13 @@ func _update_facing() -> void:
 		melee_hitbox.position.x = facing_direction * 24.0
 	if vision_raycast:
 		vision_raycast.target_position.x = facing_direction * vision_range
+	if has_node("Sprite2D"):
+		var spr: Sprite2D = $Sprite2D
+		spr.flip_h = (facing_direction < 0)
+	elif has_node("AnimatedSprite2D"):
+		var aspr: AnimatedSprite2D = $AnimatedSprite2D
+		aspr.flip_h = (facing_direction < 0)
+	queue_redraw()
 
 func _perform_attack() -> void:
 	attack_timer = attack_cooldown
@@ -199,12 +209,26 @@ func _on_died() -> void:
 	queue_free()
 
 func _draw() -> void:
+	if has_node("Sprite2D"):
+		var spr: Sprite2D = $Sprite2D
+		spr.flip_h = (facing_direction < 0)
+		_draw_awareness_icon()
+		return
+	elif has_node("AnimatedSprite2D"):
+		var aspr: AnimatedSprite2D = $AnimatedSprite2D
+		aspr.flip_h = (facing_direction < 0)
+		_draw_awareness_icon()
+		return
+
 	# Draw body placeholder
 	var body_color := Color(0.85, 0.25, 0.25) if not is_staggered else Color(0.9, 0.8, 0.2)
 	draw_rect(Rect2(-10, -20, 20, 28), body_color)
 	# Draw eye facing
 	draw_circle(Vector2(facing_direction * 6.0, -14.0), 3.0, Color.WHITE)
 	draw_circle(Vector2(facing_direction * 7.0, -14.0), 1.5, Color.BLACK)
+	_draw_awareness_icon()
+
+func _draw_awareness_icon() -> void:
 	
 	# Draw awareness status icon above head
 	match current_awareness:

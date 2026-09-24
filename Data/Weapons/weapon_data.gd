@@ -53,3 +53,11 @@ func upgrade_quality() -> bool:
 		return false
 	quality = EquipmentQuality.get_next_quality(quality)
 	return true
+
+func get_visual_texture() -> Texture2D:
+	if visual_texture:
+		return visual_texture
+	var path := "res://Assets/Weapons/Visuals/weapon_%s.png" % id
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null

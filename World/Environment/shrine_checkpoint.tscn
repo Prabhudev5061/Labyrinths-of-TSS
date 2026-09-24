@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://World/Environment/shrine_checkpoint.gd" id="1_shrine"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Props/shrine_monolith.png" id="2_shrine_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_shrine"]
 radius = 48.0
@@ -10,14 +11,19 @@ collision_layer = 32
 collision_mask = 2
 script = ExtResource("1_shrine")
 
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -28)
+texture = ExtResource("2_shrine_tex")
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -14)
 shape = SubResource("CircleShape2D_shrine")
 
 [node name="PromptLabel" type="Label" parent="."]
 offset_left = -80.0
-offset_top = -54.0
+offset_top = -68.0
 offset_right = 80.0
-offset_bottom = -38.0
+offset_bottom = -52.0
 theme_override_colors/font_color = Color(0.4, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 9
 text = "[E] Commune with Shrine"

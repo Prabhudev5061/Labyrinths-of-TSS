@@ -1,0 +1,414 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://World/Levels/level_mechanics_test.gd" id="1_test_base"]
+[ext_resource type="Script" path="res://World/Environment/visual_platform.gd" id="2_plat"]
+[ext_resource type="PackedScene" path="res://World/Environment/grapple_anchor.tscn" id="3_anchor"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/forging_npc.tscn" id="4_smith"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/trader_npc.tscn" id="5_trader"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/buff_provider_npc.tscn" id="6_seer"]
+[ext_resource type="PackedScene" path="res://World/Environment/shrine_checkpoint.tscn" id="7_shrine"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/xp_pouch_prop.tscn" id="8_pouch"]
+[ext_resource type="PackedScene" path="res://Game/Enemies/stealth_enemy.tscn" id="9_stealth_enemy"]
+[ext_resource type="PackedScene" path="res://Game/Enemies/ranged_enemy.tscn" id="10_ranged_enemy"]
+[ext_resource type="PackedScene" path="res://Game/Enemies/boss_target.tscn" id="11_boss_target"]
+[ext_resource type="PackedScene" path="res://Game/Enemies/enemy.tscn" id="12_sentry_enemy"]
+[ext_resource type="PackedScene" path="res://World/Environment/item_pickup.tscn" id="13_pickup"]
+[ext_resource type="PackedScene" path="res://World/Environment/hazard_spike.tscn" id="14_spike"]
+[ext_resource type="PackedScene" path="res://World/Environment/portal_gate.tscn" id="15_gate"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_sky.png" id="16_sky"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_distant_ruins.png" id="17_ruins"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_pillars.png" id="18_pillars"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_fog.png" id="19_fog"]
+[ext_resource type="Resource" path="res://Data/Items/faint_xp_pouch.tres" id="20_p_faint"]
+[ext_resource type="Resource" path="res://Data/Items/lesser_xp_pouch.tres" id="21_p_lesser"]
+[ext_resource type="Resource" path="res://Data/Items/refined_xp_pouch.tres" id="22_p_refined"]
+[ext_resource type="Resource" path="res://Data/Items/greater_xp_pouch.tres" id="23_p_greater"]
+[ext_resource type="Resource" path="res://Data/Items/grand_xp_pouch.tres" id="24_p_grand"]
+[ext_resource type="Resource" path="res://Data/Weapons/sword.tres" id="25_wpn_sword"]
+[ext_resource type="Resource" path="res://Data/Weapons/halberd.tres" id="26_wpn_halberd"]
+[ext_resource type="Resource" path="res://Data/Weapons/whip.tres" id="27_wpn_whip"]
+[ext_resource type="Resource" path="res://Data/Weapons/bow.tres" id="28_wpn_bow"]
+[ext_resource type="Resource" path="res://Data/Weapons/sniper.tres" id="29_wpn_sniper"]
+[ext_resource type="Resource" path="res://Data/Weapons/arthurs_guns.tres" id="30_wpn_guns"]
+
+[sub_resource type="RectangleShape2D" id="Rect_G1"]
+size = Vector2(440, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_Step"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_Wall"]
+size = Vector2(32, 400)
+
+[sub_resource type="RectangleShape2D" id="Rect_G2"]
+size = Vector2(340, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_Tunnel"]
+size = Vector2(160, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_G3"]
+size = Vector2(340, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_Ledge"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_HighPlat"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_G5"]
+size = Vector2(260, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G6"]
+size = Vector2(400, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G7"]
+size = Vector2(440, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G8"]
+size = Vector2(440, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G9"]
+size = Vector2(680, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G10"]
+size = Vector2(320, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G11"]
+size = Vector2(520, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_G12"]
+size = Vector2(240, 32)
+
+[node name="LevelMechanicsTest" type="Node2D"]
+script = ExtResource("1_test_base")
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="LayerSky" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.1, 0.1)
+motion_mirroring = Vector2(640, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/LayerSky"]
+position = Vector2(320, 180)
+texture = ExtResource("16_sky")
+
+[node name="LayerRuins" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.25, 0.25)
+motion_mirroring = Vector2(640, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/LayerRuins"]
+position = Vector2(320, 180)
+texture = ExtResource("17_ruins")
+
+[node name="LayerPillars" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.5, 0.5)
+motion_mirroring = Vector2(640, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/LayerPillars"]
+position = Vector2(320, 180)
+texture = ExtResource("18_pillars")
+
+[node name="LayerFog" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.8, 0.8)
+motion_mirroring = Vector2(640, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/LayerFog"]
+position = Vector2(320, 180)
+texture = ExtResource("19_fog")
+
+[node name="PlayerSpawn" type="Marker2D" parent="."]
+position = Vector2(120, 256)
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="LeftWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(-40, 150)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(32, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/LeftWall"]
+shape = SubResource("Rect_Wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4670, 150)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(32, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/RightWall"]
+shape = SubResource("Rect_Wall")
+
+[node name="Ground1_Start" type="StaticBody2D" parent="Platforms"]
+position = Vector2(200, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(440, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground1_Start"]
+shape = SubResource("Rect_G1")
+
+[node name="Step1" type="StaticBody2D" parent="Platforms"]
+position = Vector2(260, 230)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(80, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Step1"]
+shape = SubResource("Rect_Step")
+
+[node name="Step2" type="StaticBody2D" parent="Platforms"]
+position = Vector2(360, 180)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(80, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Step2"]
+shape = SubResource("Rect_Step")
+
+[node name="Ground2_Roll" type="StaticBody2D" parent="Platforms"]
+position = Vector2(580, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(340, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground2_Roll"]
+shape = SubResource("Rect_G2")
+
+[node name="LowCeilingTunnel" type="StaticBody2D" parent="Platforms"]
+position = Vector2(560, 260)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(160, 20)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/LowCeilingTunnel"]
+shape = SubResource("Rect_Tunnel")
+
+[node name="Ground3_Stealth" type="StaticBody2D" parent="Platforms"]
+position = Vector2(850, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(340, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground3_Stealth"]
+shape = SubResource("Rect_G3")
+
+[node name="GrappleLedge" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1020, 260)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(80, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/GrappleLedge"]
+shape = SubResource("Rect_Ledge")
+
+[node name="GrappleDestPlat" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1420, 100)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(160, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/GrappleDestPlat"]
+shape = SubResource("Rect_HighPlat")
+
+[node name="Ground5_PlungeTarget" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1640, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(260, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground5_PlungeTarget"]
+shape = SubResource("Rect_G5")
+
+[node name="Ground6_Duel" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1950, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(400, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground6_Duel"]
+shape = SubResource("Rect_G6")
+
+[node name="Ground7_TargetLock" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2360, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(440, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground7_TargetLock"]
+shape = SubResource("Rect_G7")
+
+[node name="Ground8_Arsenal" type="StaticBody2D" parent="Platforms"]
+position = Vector2(2790, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(440, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground8_Arsenal"]
+shape = SubResource("Rect_G8")
+
+[node name="Ground9_Sanctuary" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3320, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(680, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground9_Sanctuary"]
+shape = SubResource("Rect_G9")
+
+[node name="Ground10_Seer" type="StaticBody2D" parent="Platforms"]
+position = Vector2(3800, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(320, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground10_Seer"]
+shape = SubResource("Rect_G10")
+
+[node name="Ground11_Boss" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4200, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(520, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground11_Boss"]
+shape = SubResource("Rect_G11")
+
+[node name="Ground12_Portal" type="StaticBody2D" parent="Platforms"]
+position = Vector2(4550, 296)
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("2_plat")
+size = Vector2(240, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Ground12_Portal"]
+shape = SubResource("Rect_G12")
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Spike_RollSection" parent="Hazards" instance=ExtResource("14_spike")]
+position = Vector2(660, 280)
+
+[node name="GrappleAnchors" type="Node2D" parent="."]
+
+[node name="Anchor1" parent="GrappleAnchors" instance=ExtResource("3_anchor")]
+position = Vector2(1100, 180)
+
+[node name="Anchor2" parent="GrappleAnchors" instance=ExtResource("3_anchor")]
+position = Vector2(1220, 120)
+
+[node name="Anchor3" parent="GrappleAnchors" instance=ExtResource("3_anchor")]
+position = Vector2(1320, 60)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="StealthSentry" parent="Enemies" instance=ExtResource("9_stealth_enemy")]
+position = Vector2(920, 266)
+
+[node name="PlungingTarget" parent="Enemies" instance=ExtResource("12_sentry_enemy")]
+position = Vector2(1640, 266)
+enemy_name = "Plunging Test Sentry"
+
+[node name="DuelMage" parent="Enemies" instance=ExtResource("10_ranged_enemy")]
+position = Vector2(2100, 266)
+
+[node name="LockTarget1" parent="Enemies" instance=ExtResource("12_sentry_enemy")]
+position = Vector2(2260, 266)
+enemy_name = "Lock Target A"
+
+[node name="LockTarget2" parent="Enemies" instance=ExtResource("12_sentry_enemy")]
+position = Vector2(2400, 266)
+enemy_name = "Lock Target B"
+
+[node name="LockTarget3" parent="Enemies" instance=ExtResource("10_ranged_enemy")]
+position = Vector2(2520, 266)
+enemy_name = "Lock Target C"
+
+[node name="BossGolemTarget" parent="Enemies" instance=ExtResource("11_boss_target")]
+position = Vector2(4220, 250)
+
+[node name="Weapons" type="Node2D" parent="."]
+
+[node name="PickupSword" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2640, 270)
+item_data = ExtResource("25_wpn_sword")
+
+[node name="PickupHalberd" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2700, 270)
+item_data = ExtResource("26_wpn_halberd")
+
+[node name="PickupWhip" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2760, 270)
+item_data = ExtResource("27_wpn_whip")
+
+[node name="PickupBow" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2820, 270)
+item_data = ExtResource("28_wpn_bow")
+
+[node name="PickupSniper" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2880, 270)
+item_data = ExtResource("29_wpn_sniper")
+
+[node name="PickupArthur" parent="Weapons" instance=ExtResource("13_pickup")]
+position = Vector2(2940, 270)
+item_data = ExtResource("30_wpn_guns")
+
+[node name="Interactables" type="Node2D" parent="."]
+
+[node name="ForgingNPC" parent="Interactables" instance=ExtResource("4_smith")]
+position = Vector2(3120, 268)
+
+[node name="Pouch_Faint" parent="Interactables" instance=ExtResource("8_pouch")]
+position = Vector2(3060, 268)
+pouch_data = ExtResource("20_p_faint")
+prop_id = "pouch_test_faint"
+
+[node name="Pouch_Lesser" parent="Interactables" instance=ExtResource("8_pouch")]
+position = Vector2(3180, 268)
+pouch_data = ExtResource("21_p_lesser")
+prop_id = "pouch_test_lesser"
+
+[node name="TraderNPC" parent="Interactables" instance=ExtResource("5_trader")]
+position = Vector2(3300, 268)
+relocation_destinations = Array[Vector2]([Vector2(3300, 268), Vector2(3440, 268)])
+
+[node name="Pouch_Refined" parent="Interactables" instance=ExtResource("8_pouch")]
+position = Vector2(3380, 268)
+pouch_data = ExtResource("22_p_refined")
+prop_id = "pouch_test_refined"
+
+[node name="Pouch_Greater" parent="Interactables" instance=ExtResource("8_pouch")]
+position = Vector2(3480, 268)
+pouch_data = ExtResource("23_p_greater")
+prop_id = "pouch_test_greater"
+
+[node name="ShrineCheckpoint" parent="Interactables" instance=ExtResource("7_shrine")]
+position = Vector2(3580, 268)
+
+[node name="Pouch_Grand" parent="Interactables" instance=ExtResource("8_pouch")]
+position = Vector2(3640, 268)
+pouch_data = ExtResource("24_p_grand")
+prop_id = "pouch_test_grand"
+
+[node name="BuffProviderNPC" parent="Interactables" instance=ExtResource("6_seer")]
+position = Vector2(3820, 268)
+
+[node name="PortalGate" parent="." instance=ExtResource("15_gate")]
+position = Vector2(4560, 240)

@@ -17,11 +17,10 @@ func setup(p_pos: Vector2, p_dir: Vector2, p_attacker: Node2D = null) -> void:
 	origin_attacker = p_attacker
 	rotation = p_dir.angle()
 
-func _ready() -> void:
-	var timer := get_tree().create_timer(lifetime)
-	timer.timeout.connect(queue_free)
-	
-	if hitbox:
+func _ensure_hitbox() -> void:
+	if hitbox == null and has_node("HitboxComponent"):
+		hitbox = $HitboxComponent
+	if hitbox and hitbox.attack_data == null:
 		var attack := AttackData.new()
 		attack.attack_type = AttackData.AttackType.PROJECTILE
 		attack.damage = damage
@@ -30,7 +29,14 @@ func _ready() -> void:
 		attack.reflection_damage_multiplier = 2.0
 		attack.attacker = origin_attacker
 		hitbox.attack_data = attack
-		hitbox.hit_landed.connect(_on_hit_landed)
+		if not hitbox.hit_landed.is_connected(_on_hit_landed):
+			hitbox.hit_landed.connect(_on_hit_landed)
+
+func _ready() -> void:
+	if get_tree():
+		var timer := get_tree().create_timer(lifetime)
+		timer.timeout.connect(queue_free)
+	_ensure_hitbox()
 
 func _physics_process(delta: float) -> void:
 	global_position += velocity * delta
@@ -43,12 +49,14 @@ func _draw() -> void:
 
 func reflect(reflector: Node2D) -> void:
 	is_reflected = true
+	_ensure_hitbox()
 	# Swap collision to Player Attack (layer 4 = bit 8), mask Enemy (layer 3 = bit 4)
 	if hitbox:
 		hitbox.collision_layer = 8
 		hitbox.collision_mask = 4
-		hitbox.attack_data.damage *= 2.0
-		hitbox.attack_data.attacker = reflector
+		if hitbox.attack_data:
+			hitbox.attack_data.damage *= 2.0
+			hitbox.attack_data.attacker = reflector
 		
 	# Redirect velocity back toward origin attacker if alive, or reverse direction
 	if origin_attacker and is_instance_valid(origin_attacker):

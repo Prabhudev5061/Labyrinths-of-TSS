@@ -9,7 +9,10 @@ func enter() -> void:
 	if player.parry_component:
 		player.parry_component.trigger_parry_window()
 	if player.animated_sprite:
-		player.animated_sprite.play("Idle")
+		if player.animated_sprite.sprite_frames and player.animated_sprite.sprite_frames.has_animation("Block"):
+			player.animated_sprite.play("Block")
+		else:
+			player.animated_sprite.play("Idle")
 
 func exit() -> void:
 	player.is_blocking = false

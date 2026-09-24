@@ -17,7 +17,10 @@ func enter() -> void:
 	player.velocity.y = plunge_fall_speed
 	
 	if player.animated_sprite:
-		player.animated_sprite.play("Fall")
+		if player.animated_sprite.sprite_frames and player.animated_sprite.sprite_frames.has_animation("PlungingAttack"):
+			player.animated_sprite.play("PlungingAttack")
+		else:
+			player.animated_sprite.play("Fall")
 		
 	_setup_plunge_hitbox()
 

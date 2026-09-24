@@ -176,6 +176,8 @@ func get_next_hint() -> String:
 	return level_hints[idx].hint_text
 
 func _draw() -> void:
+	if has_node("Sprite2D") or has_node("AnimatedSprite2D"):
+		return
 	var face_sign := 1.0 if wander_direction >= 0 else -1.0
 	
 	# Backpack

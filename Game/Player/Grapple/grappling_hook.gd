@@ -32,11 +32,15 @@ func _draw() -> void:
 		draw_line(local_start, local_end, rope_color, rope_width, true)
 		draw_circle(local_end, 3.5, Color.GOLD)
 
-func find_nearest_anchor(check_los: bool = true) -> GrappleAnchor:
+func find_nearest_anchor(check_los: bool = true, candidate_anchors: Array = []) -> GrappleAnchor:
 	if player_body == null:
 		return null
 		
-	var anchors := get_tree().get_nodes_in_group("grapple_anchors")
+	var anchors := candidate_anchors
+	if anchors.is_empty():
+		var tree := get_tree()
+		if tree:
+			anchors = tree.get_nodes_in_group("grapple_anchors")
 	var best_anchor: GrappleAnchor = null
 	var best_dist: float = max_reach
 	var player_pos: Vector2 = player_body.global_position

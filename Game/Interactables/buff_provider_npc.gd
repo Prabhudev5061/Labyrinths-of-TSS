@@ -100,6 +100,8 @@ func reset_trial() -> void:
 	forced_buff_type = -1
 
 func _draw() -> void:
+	if has_node("Sprite2D") or has_node("AnimatedSprite2D"):
+		return
 	# Shady Wizard Visual Placeholder
 	# Robes
 	draw_polygon([Vector2(-12, 14), Vector2(12, 14), Vector2(8, -18), Vector2(-8, -18)], [Color(0.22, 0.16, 0.32)])

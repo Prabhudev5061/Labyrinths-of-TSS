@@ -49,6 +49,8 @@ func _open_forge() -> void:
 		prompt_label.visible = false
 
 func _draw() -> void:
+	if has_node("Sprite2D") or has_node("AnimatedSprite2D"):
+		return
 	# Anvil & Blacksmith visual placeholder
 	draw_rect(Rect2(-12, -24, 24, 28), Color(0.3, 0.45, 0.65)) # NPC body
 	draw_rect(Rect2(14, -14, 16, 14), Color(0.2, 0.2, 0.25))   # Anvil

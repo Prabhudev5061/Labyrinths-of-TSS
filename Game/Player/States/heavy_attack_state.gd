@@ -20,7 +20,10 @@ func enter() -> void:
 	player.velocity.x = player.facing_direction * 25.0
 	
 	if player.animated_sprite:
-		player.animated_sprite.play("Attack") # Reuses attack animation with timed heavy pause
+		if player.animated_sprite.sprite_frames and player.animated_sprite.sprite_frames.has_animation("HeavyAttack"):
+			player.animated_sprite.play("HeavyAttack")
+		else:
+			player.animated_sprite.play("Attack")
 		
 	_setup_heavy_hitbox()
 

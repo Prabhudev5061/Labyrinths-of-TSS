@@ -1,6 +1,6 @@
 extends Node
 
-@export var initial_level_scene: PackedScene = preload("res://World/Levels/level_baseline.tscn")
+@export var initial_level_scene: PackedScene = preload("res://World/Levels/level_mechanics_test.tscn")
 @export var player_scene: PackedScene = preload("res://Game/Player/player.tscn")
 @export var hud_scene: PackedScene = preload("res://UI/HUD/player_hud.tscn")
 

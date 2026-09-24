@@ -3,7 +3,10 @@ extends PlayerState
 
 func enter() -> void:
 	if player.animated_sprite:
-		player.animated_sprite.play("Jump")
+		if player.animated_sprite.sprite_frames and player.animated_sprite.sprite_frames.has_animation("Grapple"):
+			player.animated_sprite.play("Grapple")
+		else:
+			player.animated_sprite.play("Jump")
 
 func physics_update(delta: float) -> void:
 	if not player.grappling_hook or not player.grappling_hook.is_attached:

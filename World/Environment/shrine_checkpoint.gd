@@ -67,6 +67,10 @@ func _activate_and_open() -> void:
 		prompt_label.visible = false
 
 func _draw() -> void:
+	if has_node("Sprite2D"):
+		if is_active_checkpoint:
+			draw_circle(Vector2(0, -28), 16.0, Color(0.2, 0.9, 0.8, 0.25))
+		return
 	# Shrine base stone altar
 	draw_rect(Rect2(-16, -4, 32, 8), Color(0.25, 0.25, 0.3))
 	# Shrine pillar / obelisk
