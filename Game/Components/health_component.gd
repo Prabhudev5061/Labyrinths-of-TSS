@@ -18,9 +18,21 @@ signal died
 		health_changed.emit(current_health, max_health)
 
 var is_dead: bool = false
+var base_max_health: float = 100.0
+var temporary_boss_health_mult: float = 1.0
 
 func _ready() -> void:
+	base_max_health = max_health
 	current_health = max_health
+
+func set_temporary_boss_health_multiplier(mult: float) -> void:
+	temporary_boss_health_mult = max(0.2, mult)
+	var prev_max := max_health
+	max_health = max(1.0, base_max_health * temporary_boss_health_mult)
+	if max_health > prev_max:
+		current_health += (max_health - prev_max)
+	else:
+		current_health = min(current_health, max_health)
 
 func is_alive() -> bool:
 	return not is_dead and current_health > 0.0

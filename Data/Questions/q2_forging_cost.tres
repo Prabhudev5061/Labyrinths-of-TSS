@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuffQuestionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/Questions/buff_question_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "q2_forging_cost"
+question_text = "When Master Thorne tempers a weapon from Worst to Good quality, what essence tribute must be paid?"
+answers = ["50 XP", "100 XP", "200 XP", "300 XP"]
+correct_answer_index = 1
+explanation = "Elevating equipment to Good quality demands an investment of 100 XP."
+enabled = true

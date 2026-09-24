@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TraderHintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/Trader/trader_hint_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+hint_id = "hint_warden"
+hint_text = "The Labyrinth Warden strikes with tremendous weight. Time your combat roll when his halberd rises to pass unharmed."
+level_id = "baseline"
+enabled = true

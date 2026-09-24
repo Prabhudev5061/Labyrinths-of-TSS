@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://Game/Interactables/forging_npc.tscn" id="4_npc"]
 [ext_resource type="PackedScene" path="res://Game/Enemies/enemy.tscn" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://World/Environment/shrine_checkpoint.tscn" id="6_shrine"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/buff_provider_npc.tscn" id="7_seer"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/trader_npc.tscn" id="8_trader"]
+[ext_resource type="PackedScene" path="res://Game/Interactables/xp_pouch_prop.tscn" id="9_pouch"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(1200, 32)
@@ -108,6 +111,16 @@ position = Vector2(20, 268)
 
 [node name="ForgingNPC" parent="Interactables" instance=ExtResource("4_npc")]
 position = Vector2(100, 268)
+
+[node name="TraderNPC" parent="Interactables" instance=ExtResource("8_trader")]
+position = Vector2(280, 268)
+relocation_destinations = Array[Vector2]([Vector2(280, 268), Vector2(780, 268)])
+
+[node name="AdventurersRemains" parent="Interactables" instance=ExtResource("9_pouch")]
+position = Vector2(320, 268)
+
+[node name="BuffProviderNPC" parent="Interactables" instance=ExtResource("7_seer")]
+position = Vector2(540, 268)
 
 [node name="Enemies" type="Node2D" parent="."]
 

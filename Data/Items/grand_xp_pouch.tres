@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="XPPouchData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/Items/xp_pouch_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "pouch_grand"
+item_name = "Grand XP Pouch"
+description = "A masterwork pouch radiating the triumphant legacy of a legendary champion (1000 XP)."
+item_category = 2
+is_stackable = true
+is_usable = true
+is_equippable = false
+max_stack = 99
+buy_price = 1200
+sell_price = 600
+tier = 4
+xp_value = 1000
+tier_color = Color(1, 0.84, 0, 1)

@@ -53,9 +53,11 @@ func _fire_projectile(direction: Vector2) -> void:
 	if wpn == null:
 		return
 		
-	var speed: float = wpn.projectile_speed if wpn.projectile_speed > 0 else 500.0
+	var range_mult: float = player.get_effective_range_multiplier() if player.has_method("get_effective_range_multiplier") else 1.0
+	var speed: float = (wpn.projectile_speed if wpn.projectile_speed > 0 else 500.0) * range_mult
 	var stats: PlayerStats = player.get("player_stats")
-	var damage: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.PROJECTILE, stats)
+	var atk_mult: float = player.get_effective_attack_multiplier() if player.has_method("get_effective_attack_multiplier") else 1.0
+	var damage: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.PROJECTILE, stats, atk_mult)
 	var spawn_pos: Vector2 = player.global_position + Vector2(player.facing_direction * 14.0, -8.0)
 	
 	if wpn.weapon_type == WeaponData.WeaponType.ARTHURS_GUNS:

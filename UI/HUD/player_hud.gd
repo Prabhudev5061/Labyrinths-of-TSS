@@ -11,6 +11,7 @@ extends CanvasLayer
 @onready var shield_label: Label = $MarginContainer/VBoxContainer/EquipmentRow/ShieldLabel
 @onready var status_label: Label = $MarginContainer/VBoxContainer/StatusRow/StatusLabel
 @onready var target_label: Label = $MarginContainer/VBoxContainer/StatusRow/TargetLabel
+@onready var boss_modifier_label: Label = $MarginContainer/VBoxContainer/StatusRow/BossModifierLabel
 
 var player_ref: Player = null
 
@@ -33,11 +34,14 @@ func setup(player: Player) -> void:
 	player_ref.shield_toggled.connect(_on_shield_toggled)
 	player_ref.target_changed.connect(_on_target_changed)
 	player_ref.stealth_changed.connect(_on_stealth_changed)
+	if player_ref.has_signal("boss_modifier_changed"):
+		player_ref.boss_modifier_changed.connect(_on_boss_modifier_changed)
 	
 	_on_weapon_changed(player_ref.current_weapon)
 	_on_armor_changed(player_ref.current_armor)
 	_on_xp_changed(player_ref.xp)
 	_on_shield_toggled(player_ref.has_shield_equipped)
+	_on_boss_modifier_changed(player_ref.active_boss_modifier)
 
 func _on_health_changed(current: float, maximum: float) -> void:
 	if health_bar:
@@ -87,3 +91,16 @@ func _on_stealth_changed(is_stealthed: bool) -> void:
 			status_label.modulate = Color(0.4, 0.9, 1.0)
 		else:
 			status_label.text = ""
+
+func _on_boss_modifier_changed(modifier: BossModifier) -> void:
+	if boss_modifier_label:
+		if modifier != null:
+			boss_modifier_label.visible = true
+			boss_modifier_label.text = "[Boss: %s]" % modifier.get_formatted_text()
+			if modifier.is_buff:
+				boss_modifier_label.modulate = Color(0.4, 1.0, 0.5)
+			else:
+				boss_modifier_label.modulate = Color(1.0, 0.45, 0.45)
+		else:
+			boss_modifier_label.visible = false
+			boss_modifier_label.text = ""

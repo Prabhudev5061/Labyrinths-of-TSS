@@ -18,7 +18,8 @@ func enter() -> void:
 	if target and is_instance_valid(target):
 		var wpn: WeaponData = player.current_weapon
 		var stats: PlayerStats = player.get("player_stats")
-		var dmg: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.STEALTH, stats)
+		var atk_mult: float = player.get_effective_attack_multiplier() if player.has_method("get_effective_attack_multiplier") else 1.0
+		var dmg: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.STEALTH, stats, atk_mult)
 		
 		var attack := AttackData.new()
 		attack.attack_type = AttackData.AttackType.STEALTH

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="XPPouchData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/Items/xp_pouch_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "pouch_greater"
+item_name = "Greater XP Pouch"
+description = "An ornate pouch gleaming with the hardened valor of a seasoned warrior (500 XP)."
+item_category = 2
+is_stackable = true
+is_usable = true
+is_equippable = false
+max_stack = 99
+buy_price = 600
+sell_price = 300
+tier = 3
+xp_value = 500
+tier_color = Color(0.75, 0.35, 0.9, 1)

@@ -1,24 +1,34 @@
 extends SceneTree
 
+const ItemDataClass = preload("res://Data/Items/item_data.gd")
 const EquipmentQualityClass = preload("res://Data/Equipment/equipment_quality.gd")
 const WeaponDataClass = preload("res://Data/Weapons/weapon_data.gd")
 const ArmorDataClass = preload("res://Data/Equipment/armor_data.gd")
 const AttackDataClass = preload("res://Data/Combat/attack_data.gd")
 const LootTableClass = preload("res://Data/Loot/loot_table.gd")
+const BossModifierClass = preload("res://Data/Combat/boss_modifier.gd")
 const InvulnerabilityComponentClass = preload("res://Game/Components/invulnerability_component.gd")
 const HealthComponentClass = preload("res://Game/Components/health_component.gd")
 const HitboxComponentClass = preload("res://Game/Components/hitbox_component.gd")
 const HurtboxComponentClass = preload("res://Game/Components/hurtbox_component.gd")
 const StealthComponentClass = preload("res://Game/Components/stealth_component.gd")
 const ParryComponentClass = preload("res://Game/Components/parry_component.gd")
-const PlayerClass = preload("res://Game/Player/player.gd")
 const StaminaComponentClass = preload("res://Game/Components/stamina_component.gd")
 const PlayerInventoryClass = preload("res://Game/Player/Inventory/player_inventory.gd")
 const PlayerStatsClass = preload("res://Data/Progression/player_stats.gd")
 const DamagePipelineClass = preload("res://Data/Combat/damage_pipeline.gd")
-const ItemDataClass = preload("res://Data/Items/item_data.gd")
 const ConsumableDataClass = preload("res://Data/Items/consumable_data.gd")
+const PlayerClass = preload("res://Game/Player/player.gd")
 const ShrineCheckpointClass = preload("res://World/Environment/shrine_checkpoint.gd")
+const XPPouchDataClass = preload("res://Data/Items/xp_pouch_data.gd")
+const BuffQuestionDataClass = preload("res://Data/Questions/buff_question_data.gd")
+const TraderStockItemClass = preload("res://Data/Trader/trader_stock_item.gd")
+const TraderHintDataClass = preload("res://Data/Trader/trader_hint_data.gd")
+const ForgingNPCClass = preload("res://Game/Interactables/forging_npc.gd")
+const BuffProviderNPCClass = preload("res://Game/Interactables/buff_provider_npc.gd")
+const TraderNPCClass = preload("res://Game/Interactables/trader_npc.gd")
+const XPPouchPropClass = preload("res://Game/Interactables/xp_pouch_prop.gd")
+const ForgingUIClass = preload("res://UI/HUD/forging_ui.gd")
 
 func _init() -> void:
 	print("==================================================")
@@ -352,6 +362,199 @@ func _init() -> void:
 		failed += 1
 	dead_hurtbox.queue_free()
 	dead_health.queue_free()
+	
+	# Test 15: Blacksmith Forging System & Progressive Costs
+	print("\n[TEST 15] Blacksmith Forging System & Equipment Upgrades...")
+	var test_player = player_packed.instantiate()
+	test_player._ready()
+	test_player.xp = 500
+	
+	var forge_weapon: WeaponData = WeaponDataClass.new()
+	forge_weapon.id = "forge_test_blade"
+	forge_weapon.weapon_name = "Test Blade"
+	forge_weapon.base_damage = 20.0
+	forge_weapon.quality = EquipmentQualityClass.Quality.WORST
+	test_player.equip_weapon(forge_weapon)
+	
+	var forge_ui_packed: PackedScene = load("res://UI/HUD/forging_ui.tscn")
+	var forge_ui = forge_ui_packed.instantiate()
+	forge_ui.open_forging(test_player)
+	
+	# Upgrade 1: Worst -> Good (costs 100 XP)
+	forge_ui._on_upgrade_weapon_pressed()
+	if test_player.current_weapon.quality == EquipmentQualityClass.Quality.GOOD and test_player.xp == 400:
+		print("PASSED: Forging upgraded weapon from Worst to Good (cost 100 XP, 400 remaining)")
+		passed += 1
+	else:
+		print("FAILED: First forge upgrade failed: Quality=%s, XP=%d" % [test_player.current_weapon.quality, test_player.xp])
+		failed += 1
+		
+	# Upgrade 2: Good -> Best (costs 300 XP)
+	forge_ui._on_upgrade_weapon_pressed()
+	if test_player.current_weapon.quality == EquipmentQualityClass.Quality.BEST and test_player.xp == 100:
+		print("PASSED: Forging upgraded weapon from Good to Best (cost 300 XP, 100 remaining)")
+		passed += 1
+	else:
+		print("FAILED: Second forge upgrade failed: Quality=%s, XP=%d" % [test_player.current_weapon.quality, test_player.xp])
+		failed += 1
+		
+	# Upgrade 3: Max Quality guard
+	forge_ui._on_upgrade_weapon_pressed()
+	if test_player.current_weapon.quality == EquipmentQualityClass.Quality.BEST and test_player.xp == 100:
+		print("PASSED: Forging blocked upgrade beyond Best quality cap (XP preserved at 100)")
+		passed += 1
+	else:
+		print("FAILED: Cap guard failed: Quality=%s, XP=%d" % [test_player.current_weapon.quality, test_player.xp])
+		failed += 1
+	forge_ui.queue_free()
+
+	# Test 16: The Veiled Seer (Buff Provider Question Trial & Boss Scope)
+	print("\n[TEST 16] The Veiled Seer (Question Trial & Boss-Only Modifiers)...")
+	var seer_packed: PackedScene = load("res://Game/Interactables/buff_provider_npc.tscn")
+	var seer = seer_packed.instantiate()
+	seer._ready()
+	
+	var base_str: int = test_player.player_stats.strength
+	var q1: BuffQuestionData = seer.select_question_by_id("q1_vdit_origin")
+	seer.forced_buff_type = BossModifierClass.ModifierType.ATTACK
+	
+	# Answer correctly (index 1 is correct for q1_vdit_origin) -> +10% Attack buff
+	var correct_res: Dictionary = seer.answer_current_question(test_player, 1)
+	var atk_mult: float = test_player.get_effective_attack_multiplier()
+	if correct_res["is_correct"] and is_equal_approx(atk_mult, 1.1) and test_player.player_stats.strength == base_str:
+		print("PASSED: Correct answer gave +10% Attack modifier without altering base player stats")
+		passed += 1
+	else:
+		print("FAILED: Correct answer buff failed: is_correct=%s, atk_mult=%.2f, base_str=%d" % [
+			correct_res["is_correct"], atk_mult, test_player.player_stats.strength
+		])
+		failed += 1
+		
+	# Reset trial and answer incorrectly (index 0 is wrong for q1) -> -10% Attack debuff
+	seer.reset_trial()
+	seer.select_question_by_id("q1_vdit_origin")
+	seer.forced_buff_type = BossModifierClass.ModifierType.ATTACK
+	var wrong_res: Dictionary = seer.answer_current_question(test_player, 0)
+	var debuff_mult: float = test_player.get_effective_attack_multiplier()
+	if not wrong_res["is_correct"] and is_equal_approx(debuff_mult, 0.9):
+		print("PASSED: Incorrect answer gave -10% Attack debuff modifier")
+		passed += 1
+	else:
+		print("FAILED: Incorrect answer debuff failed: is_correct=%s, debuff_mult=%.2f" % [
+			wrong_res["is_correct"], debuff_mult
+		])
+		failed += 1
+		
+	# Level transition / reset verification
+	test_player.clear_boss_modifier()
+	if is_equal_approx(test_player.get_effective_attack_multiplier(), 1.0) and test_player.active_boss_modifier == null:
+		print("PASSED: Boss modifier cleared cleanly upon reset (multiplier restored to 1.0)")
+		passed += 1
+	else:
+		print("FAILED: Clearing boss modifier did not restore 1.0")
+		failed += 1
+	seer.queue_free()
+
+	# Test 17: Zephyr the Wandering Trader (Buying, Intelligence Discount & Protection)
+	print("\n[TEST 17] Zephyr the Wandering Trader (Economy, Discounts & Safety)...")
+	var trader_packed: PackedScene = load("res://Game/Interactables/trader_npc.tscn")
+	var trader = trader_packed.instantiate()
+	trader._ready()
+	test_player.xp = 300
+	
+	# Base buying (no discount with INT 10)
+	var buy_res: Dictionary = trader.buy_item(test_player, 0) # Healing Flask, 40 XP
+	var flask_item = test_player.inventory.find_inventory_item("healing_flask")
+	if buy_res["success"] and test_player.xp == 260 and flask_item != null:
+		print("PASSED: Trader purchase deducted exact XP and added item to player inventory")
+		passed += 1
+	else:
+		print("FAILED: Trader purchase failed: success=%s, xp=%d" % [buy_res["success"], test_player.xp])
+		failed += 1
+		
+	# Intelligence discount scaling: INT 15 gives -10% discount (2% per point > 10)
+	test_player.player_stats.intelligence = 15
+	var discount_mult: float = test_player.player_stats.get_trade_discount_multiplier()
+	if is_equal_approx(discount_mult, 0.90):
+		print("PASSED: Intelligence 15 scaled discount multiplier to 0.90 (-10%)")
+		passed += 1
+	else:
+		print("FAILED: Discount calculation incorrect: %.2f" % discount_mult)
+		failed += 1
+		
+	# Test selling inventory item (using correct flask id)
+	var sell_res: Dictionary = trader.sell_item(test_player, "healing_flask")
+	if sell_res["success"] and sell_res["payout"] > 0:
+		print("PASSED: Selling unequipped item awarded payout (%d XP) and removed item" % sell_res["payout"])
+		passed += 1
+	else:
+		print("FAILED: Selling item failed: %s" % str(sell_res))
+		failed += 1
+		
+	# Guard: Selling equipped weapon is prohibited
+	var sell_equipped: Dictionary = trader.sell_item(test_player, test_player.current_weapon.id)
+	if not sell_equipped["success"]:
+		print("PASSED: Guard prevented selling currently equipped weapon")
+		passed += 1
+	else:
+		print("FAILED: Equipped weapon was erroneously allowed to be sold")
+		failed += 1
+	trader.queue_free()
+
+	# Test 18: Adventurer's Remains (XP Pouch World Props & Tiers)
+	print("\n[TEST 18] Adventurer's Remains (XP Pouch Tiers & Single Collection)...")
+	var grand_pouch: Resource = load("res://Data/Items/grand_xp_pouch.tres")
+	if grand_pouch != null and grand_pouch.xp_value == 1000:
+		print("PASSED: Loaded Grand XP Pouch with 1000 XP tier value")
+		passed += 1
+	else:
+		print("FAILED: Grand XP Pouch resource invalid")
+		failed += 1
+		
+	var pouch_prop_packed: PackedScene = load("res://Game/Interactables/xp_pouch_prop.tscn")
+	var pouch_prop = pouch_prop_packed.instantiate()
+	pouch_prop.pouch_data = grand_pouch
+	pouch_prop._ready()
+	
+	test_player.xp = 0
+	var collected_first: bool = pouch_prop.collect(test_player)
+	if collected_first and test_player.xp == 1000 and pouch_prop.is_collected:
+		print("PASSED: First inspection of remains awarded 1000 XP and marked collected")
+		passed += 1
+	else:
+		print("FAILED: Prop collection failed: collected=%s, xp=%d" % [collected_first, test_player.xp])
+		failed += 1
+		
+	var collected_second: bool = pouch_prop.collect(test_player)
+	if not collected_second and test_player.xp == 1000:
+		print("PASSED: Second inspection properly rejected, preventing duplicate XP collection")
+		passed += 1
+	else:
+		print("FAILED: Duplicate collection was permitted: xp=%d" % test_player.xp)
+		failed += 1
+	pouch_prop.queue_free()
+
+	# Test 19: Trader Relocation Waypoints
+	print("\n[TEST 19] Trader Waypoint Relocation...")
+	var trader_reloc = trader_packed.instantiate()
+	trader_reloc._ready()
+	var waypoints: Array[Vector2] = [Vector2(100, 200), Vector2(500, 200)]
+	trader_reloc.relocation_destinations = waypoints
+	trader_reloc.global_position = Vector2(100, 200)
+	trader_reloc.spawn_position = Vector2(100, 200)
+	trader_reloc.current_destination_index = 0
+	
+	var old_pos: Vector2 = trader_reloc.global_position
+	trader_reloc.relocate_to_next_destination()
+	var new_pos: Vector2 = trader_reloc.global_position
+	if new_pos != old_pos and new_pos == Vector2(500, 200):
+		print("PASSED: Trader relocated successfully between configured waypoints")
+		passed += 1
+	else:
+		print("FAILED: Trader relocation failed: old=%s, new=%s" % [old_pos, new_pos])
+		failed += 1
+	trader_reloc.queue_free()
+	test_player.queue_free()
 	
 	print("\n==================================================")
 	print("  TEST SUITE RESULTS: %d PASSED, %d FAILED" % [passed, failed])

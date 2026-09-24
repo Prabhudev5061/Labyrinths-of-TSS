@@ -14,6 +14,7 @@ signal attack_dodged(attack_data: AttackData)
 var is_blocking_callback: Callable = Callable()
 var get_defense_callback: Callable = Callable()
 var get_block_reduction_callback: Callable = Callable()
+var get_resistance_callback: Callable = Callable()
 
 func _ready() -> void:
 	monitoring = true
@@ -54,6 +55,13 @@ func receive_hit(attack: AttackData, hitbox: HitboxComponent = null) -> bool:
 		is_blocking = is_blocking_callback.call()
 		
 	var incoming_damage: float = attack.damage
+	
+	# Apply resistance modifier if available (+10% resistance reduces damage by 10%)
+	if get_resistance_callback.is_valid():
+		var res_mult: float = float(get_resistance_callback.call())
+		if res_mult > 0.0:
+			var damage_factor: float = max(0.1, 1.0 - (res_mult - 1.0))
+			incoming_damage *= damage_factor
 	
 	if is_blocking:
 		var reduction: float = 0.70

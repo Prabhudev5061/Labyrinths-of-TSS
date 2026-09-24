@@ -8,6 +8,7 @@ signal shield_toggled(has_shield: bool)
 signal target_changed(target: Node2D)
 signal stealth_changed(is_stealthed: bool)
 signal checkpoint_reached(checkpoint_id: String)
+signal boss_modifier_changed(modifier: BossModifier)
 
 @export_group("Movement Parameters")
 @export var move_speed: float = 140.0
@@ -40,6 +41,9 @@ var _weapon_index: int = 0
 # Checkpoint tracking
 var active_checkpoint_id: String = ""
 var active_checkpoint_position: Vector2 = Vector2.ZERO
+
+# Level-scoped temporary boss combat modifier (cleared on level transition/reset)
+var active_boss_modifier: BossModifier = null
 
 @onready var state_machine: PlayerStateMachine = $StateMachine
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -92,6 +96,7 @@ func _ready() -> void:
 		hurtbox_component.is_blocking_callback = Callable(self, "_is_blocking")
 		hurtbox_component.get_defense_callback = Callable(self, "get_defense")
 		hurtbox_component.get_block_reduction_callback = Callable(self, "_get_block_reduction")
+		hurtbox_component.get_resistance_callback = Callable(self, "get_effective_resistance_multiplier")
 		hurtbox_component.attack_parried.connect(_on_attack_parried)
 		
 	if grappling_hook:
@@ -408,3 +413,46 @@ func load_save_data(data: Dictionary) -> void:
 			health_component.max_health = player_stats.get_max_health()
 		if stamina_component:
 			stamina_component.set_max_stamina(player_stats.get_max_stamina())
+
+func set_boss_modifier(mod: BossModifier) -> void:
+	active_boss_modifier = mod
+	if health_component:
+		if mod and mod.type == BossModifier.ModifierType.HEALTH:
+			health_component.set_temporary_boss_health_multiplier(1.0 + mod.magnitude)
+		else:
+			health_component.set_temporary_boss_health_multiplier(1.0)
+	boss_modifier_changed.emit(active_boss_modifier)
+
+func clear_boss_modifier() -> void:
+	active_boss_modifier = null
+	if health_component:
+		health_component.set_temporary_boss_health_multiplier(1.0)
+	boss_modifier_changed.emit(null)
+
+func has_boss_modifier() -> bool:
+	return active_boss_modifier != null
+
+func get_boss_modifier() -> BossModifier:
+	return active_boss_modifier
+
+func get_effective_move_speed() -> float:
+	var mult: float = 1.0
+	if active_boss_modifier and active_boss_modifier.type == BossModifier.ModifierType.MOVEMENT_SPEED:
+		mult = 1.0 + active_boss_modifier.magnitude
+	return move_speed * mult
+
+func get_effective_attack_multiplier() -> float:
+	if active_boss_modifier and active_boss_modifier.type == BossModifier.ModifierType.ATTACK:
+		return 1.0 + active_boss_modifier.magnitude
+	return 1.0
+
+func get_effective_range_multiplier() -> float:
+	if active_boss_modifier and active_boss_modifier.type == BossModifier.ModifierType.RANGE:
+		return 1.0 + active_boss_modifier.magnitude
+	return 1.0
+
+func get_effective_resistance_multiplier() -> float:
+	if active_boss_modifier and active_boss_modifier.type == BossModifier.ModifierType.RESISTANCE:
+		return 1.0 + active_boss_modifier.magnitude
+	return 1.0
+

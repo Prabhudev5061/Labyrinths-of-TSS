@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="XPPouchData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/Items/xp_pouch_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = "pouch_lesser"
+item_name = "Lesser XP Pouch"
+description = "A humble pouch holding lingering essence from minor victories (100 XP)."
+item_category = 2
+is_stackable = true
+is_usable = true
+is_equippable = false
+max_stack = 99
+buy_price = 120
+sell_price = 60
+tier = 1
+xp_value = 100
+tier_color = Color(0.3, 0.75, 0.4, 1)

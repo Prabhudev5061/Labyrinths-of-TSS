@@ -48,7 +48,7 @@ func physics_update(delta: float) -> void:
 	if abs(move_input) > 0.1:
 		player.facing_direction = sign(move_input)
 		player.update_facing()
-		var target_vel: float = move_input * player.move_speed
+		var target_vel: float = move_input * player.get_effective_move_speed()
 		player.velocity.x = move_toward(player.velocity.x, target_vel, player.acceleration * delta)
 	else:
 		player.velocity.x = move_toward(player.velocity.x, 0.0, player.ground_friction * delta)

@@ -28,7 +28,8 @@ func _setup_plunge_hitbox() -> void:
 	if player.melee_hitbox:
 		var wpn: WeaponData = player.current_weapon
 		var stats: PlayerStats = player.get("player_stats")
-		var dmg: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.PLUNGING, stats)
+		var atk_mult: float = player.get_effective_attack_multiplier() if player.has_method("get_effective_attack_multiplier") else 1.0
+		var dmg: float = DamagePipeline.calculate_damage(wpn, AttackData.AttackType.PLUNGING, stats, atk_mult)
 		
 		var data := AttackData.new()
 		data.attack_type = AttackData.AttackType.PLUNGING

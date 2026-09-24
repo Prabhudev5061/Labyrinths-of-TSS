@@ -33,7 +33,8 @@ func _setup_hitbox(attack_type: AttackData.AttackType) -> void:
 	if player.melee_hitbox:
 		var wpn: WeaponData = player.current_weapon
 		var stats: PlayerStats = player.get("player_stats")
-		var dmg: float = DamagePipeline.calculate_damage(wpn, attack_type, stats)
+		var atk_mult: float = player.get_effective_attack_multiplier() if player.has_method("get_effective_attack_multiplier") else 1.0
+		var dmg: float = DamagePipeline.calculate_damage(wpn, attack_type, stats, atk_mult)
 		var data := AttackData.new()
 		data.attack_type = attack_type
 		data.damage = dmg
@@ -42,6 +43,8 @@ func _setup_hitbox(attack_type: AttackData.AttackType) -> void:
 		data.is_parryable = true
 		data.attacker = player
 		player.melee_hitbox.attack_data = data
+		var range_mult: float = player.get_effective_range_multiplier() if player.has_method("get_effective_range_multiplier") else 1.0
+		player.melee_hitbox.scale = Vector2.ONE * range_mult
 
 func _disable_hitbox() -> void:
 	if player.melee_hitbox:

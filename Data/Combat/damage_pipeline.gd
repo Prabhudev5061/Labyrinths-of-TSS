@@ -1,7 +1,7 @@
 class_name DamagePipeline
 extends RefCounted
 
-static func calculate_damage(weapon: WeaponData, attack_type: AttackData.AttackType, stats: PlayerStats = null) -> float:
+static func calculate_damage(weapon: WeaponData, attack_type: AttackData.AttackType, stats: PlayerStats = null, boss_modifier: float = 1.0) -> float:
 	var base_dmg: float = weapon.base_damage if weapon else 20.0
 	var quality_mult: float = EquipmentQuality.get_damage_multiplier(weapon.quality) if weapon else 1.0
 	
@@ -27,4 +27,4 @@ static func calculate_damage(weapon: WeaponData, attack_type: AttackData.AttackT
 		AttackData.AttackType.PROJECTILE:
 			type_mult = 1.0
 			
-	return base_dmg * quality_mult * stat_mult * type_mult
+	return base_dmg * quality_mult * stat_mult * type_mult * boss_modifier
