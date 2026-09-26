@@ -32,6 +32,9 @@ func _on_area_entered(area: Area2D) -> void:
 	
 	receive_hit(attack, hitbox)
 
+func take_hit(attack: AttackData, hitbox: HitboxComponent = null) -> bool:
+	return receive_hit(attack, hitbox)
+
 func receive_hit(attack: AttackData, hitbox: HitboxComponent = null) -> bool:
 	# 0. Death check (cannot hit dead target)
 	if health_component and not health_component.is_alive():

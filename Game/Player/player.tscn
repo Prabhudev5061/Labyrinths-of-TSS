@@ -51,8 +51,7 @@ collision_layer = 2
 script = ExtResource("1_player")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1199227071]
-position = Vector2(-12, -4)
-scale = Vector2(0.8, 0.8)
+position = Vector2(0, -8)
 sprite_frames = ExtResource("2_frames")
 animation = &"Idle"
 autoplay = "Idle"

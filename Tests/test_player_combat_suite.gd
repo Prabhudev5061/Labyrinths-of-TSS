@@ -716,6 +716,50 @@ func _init() -> void:
 		passed += 1
 	else:
 		failed += 1
+
+	# Test 27: 64x64 Player Animation Standards & Grapple Animation Verification
+	print("\n[TEST 27] 64x64 Player Animation Standard & Grapple Sequence...")
+	var sf: SpriteFrames = load("res://Game/Player/player_sprite_frames.tres")
+	if sf == null:
+		print("FAILED: Could not load player_sprite_frames.tres")
+		failed += 1
+	else:
+		var has_grapple: bool = sf.has_animation("Grapple")
+		var grapple_frames_count: int = sf.get_frame_count("Grapple") if has_grapple else 0
+		var all_64x64: bool = true
+		
+		# Check all animations are 64x64
+		for anim_name in sf.get_animation_names():
+			var count: int = sf.get_frame_count(anim_name)
+			for i in range(count):
+				var tex: Texture2D = sf.get_frame_texture(anim_name, i)
+				if tex is AtlasTexture:
+					var r: Rect2 = (tex as AtlasTexture).region
+					if r.size != Vector2(64, 64):
+						all_64x64 = false
+						print("FAILED: %s frame %d region size is %s (expected 64x64)" % [anim_name, i, str(r.size)])
+						break
+				else:
+					all_64x64 = false
+					break
+			if not all_64x64:
+				break
+				
+		var p_scene: PackedScene = load("res://Game/Player/player.tscn")
+		var player_anim_test: Player = p_scene.instantiate() if p_scene else null
+		var p_anim_ok: bool = false
+		if player_anim_test:
+			player_anim_test._ready()
+			player_anim_test.animated_sprite.play("Grapple")
+			p_anim_ok = player_anim_test.animated_sprite.animation == "Grapple" and player_anim_test.animated_sprite.scale == Vector2(1, 1)
+			player_anim_test.queue_free()
+
+		if has_grapple and grapple_frames_count == 14 and all_64x64 and p_anim_ok:
+			print("PASSED: 64x64 standard verified across all %d animations, Grapple animation verified (14 frames of 64x64, 1:1 scale)" % sf.get_animation_names().size())
+			passed += 1
+		else:
+			print("FAILED: Animation verification failed: grapple=%s, frames=%d, 64x64=%s, p_anim_ok=%s" % [has_grapple, grapple_frames_count, all_64x64, p_anim_ok])
+			failed += 1
 	
 	print("\n==================================================")
 	print("  TEST SUITE RESULTS: %d PASSED, %d FAILED" % [passed, failed])

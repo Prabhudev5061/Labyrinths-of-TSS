@@ -1,0 +1,7 @@
+Make a level where we can test all the mechanics.
+Add The player.
+like stealth, platform traversing through grappling hook, plung attack, parry.
+also make a simple enemy who look in the oppsite direction of the player for testing the stealth. 
+also make a ranged enemy who shoots at the player to test the parry.
+add the npcs and all the weapons which can we tested.
+certain. places the player can roll to pass.

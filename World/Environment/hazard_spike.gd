@@ -16,4 +16,4 @@ func _on_body_entered(body: Node2D) -> void:
 			attack.attack_type = AttackData.AttackType.NORMAL
 			attack.damage = damage
 			attack.is_parryable = false
-			hurtbox.take_hit(attack)
+			hurtbox.receive_hit(attack)

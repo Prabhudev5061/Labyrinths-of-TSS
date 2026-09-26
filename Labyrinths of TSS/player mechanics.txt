@@ -1,0 +1,25 @@
+the player mechanics
+
+Basic Movement.
+Player should move left, right, jump, crouch, and roll.
+camera movement slightly to up when w is pressed, to let the player know what above.
+Vice a Versa for down
+
+Attack.
+Normal attack and heavy attack.
+Stealth attack and plunging attack when falling from above the enemy.
+
+Grappling Hook.
+can use the traverse through certain platforms. use real physics for all of this.
+
+Checkpoint system.
+the Player has certain checkpoints like a shire. where the player can pray and offer exp to increase certain things like:
+Vitality - increases the health
+Endurance - increases the stamina
+Strenght - increases the damage through melee weapons
+Intelligence - helps in getting better trades and discounts
+Dexterity - increases the damage through ranged weapons
+
+Healing system:
+Player has a certain amount of heals. 5 heals.
+When the player is in the shrine the heals reset to 5.
