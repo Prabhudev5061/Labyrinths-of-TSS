@@ -1,3 +1,0 @@
-Asset generation:
-look into the legacy assest and generate assests in the style of hollow knight and rayman legends.
-Generate assets and add them to the hooks we created all the animations, npcs and the testing level and ui.

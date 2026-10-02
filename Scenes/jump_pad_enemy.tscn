@@ -1,0 +1,122 @@
+[gd_scene format=3 uid="uid://5xms6athdxkv"]
+
+[ext_resource type="Texture2D" uid="uid://bhikvyxq1iyss" path="res://Assets/World/stringstar fields/tileset.png" id="1_dqv5c"]
+[ext_resource type="Script" uid="uid://bddheflk76yu5" path="res://Scripts/JumpPadEnemy.gd" id="1_pficf"]
+[ext_resource type="Texture2D" uid="uid://da6p3yn5om75g" path="res://Assets/Enemies/JumpPadEnemy.png" id="2_hy38d"]
+[ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="4_rwvcc"]
+[ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="5_f0art"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
+size = Vector2(16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hy38d"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(0, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tciba"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(16, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dv3uo"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(32, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dqv5c"]
+atlas = ExtResource("1_dqv5c")
+region = Rect2(80, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pficf"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(0, 16, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rwvcc"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(16, 16, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f0art"]
+atlas = ExtResource("2_hy38d")
+region = Rect2(32, 16, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_nk8u2"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hy38d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tciba")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dv3uo")
+}],
+"loop": 0,
+"name": &"Death",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dqv5c")
+}],
+"loop": 1,
+"name": &"Idle",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pficf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rwvcc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f0art")
+}],
+"loop": 1,
+"name": &"Jump",
+"speed": 6.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pficf"]
+radius = 39.012817
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nk8u2"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mfv6u"]
+size = Vector2(22, 22)
+
+[node name="JumpPadEnemy" type="Node2D" unique_id=1036347954]
+
+[node name="JumpPadEnemy" type="CharacterBody2D" parent="." unique_id=229003587]
+script = ExtResource("1_pficf")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy" unique_id=684917031]
+shape = SubResource("RectangleShape2D_vu3c0")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="JumpPadEnemy" unique_id=678835433]
+sprite_frames = SubResource("SpriteFrames_nk8u2")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="PlayerDetection" type="Area2D" parent="JumpPadEnemy" unique_id=1077901838]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/PlayerDetection" unique_id=1020644221]
+shape = SubResource("CircleShape2D_pficf")
+
+[node name="HurtBox" type="Area2D" parent="JumpPadEnemy" unique_id=612802818]
+script = ExtResource("4_rwvcc")
+metadata/_custom_type_script = "uid://d4jp3yj7lhnyi"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/HurtBox" unique_id=1753049907]
+shape = SubResource("RectangleShape2D_nk8u2")
+
+[node name="HitBox" type="Area2D" parent="JumpPadEnemy" unique_id=927847967]
+script = ExtResource("5_f0art")
+damage = 25
+metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/HitBox" unique_id=422727462]
+shape = SubResource("RectangleShape2D_mfv6u")
+
+[connection signal="body_entered" from="JumpPadEnemy/PlayerDetection" to="JumpPadEnemy" method="_on_player_detection_body_entered"]
+[connection signal="body_exited" from="JumpPadEnemy/PlayerDetection" to="JumpPadEnemy" method="_on_player_detection_body_exited"]

@@ -1,2 +1,0 @@
-NPCs:
-The buff provider. questions asked and provide buffs and debuffs depending on the answer.
