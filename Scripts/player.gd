@@ -7,6 +7,9 @@ extends CharacterBody2D
 @onready var hit_box = $HitBox
 @onready var hit_box_collision = $HitBox/CollisionShape2D
 @onready var hurt_box = $HurtBox
+@onready var grapple_control = get_node_or_null("GrappleControl")
+
+var is_grappling = false
 
 #Physics Variables
 const RunSpeed = 150
@@ -59,6 +62,9 @@ func _physics_process(delta: float) -> void:
 	#Input State
 	GetInputStates()
 	
+	#Grapple Mechanic
+	HandleGrapple(delta)
+	
 	#Movement
 	HorizontalMovements()
 	HandleGravity(delta)
@@ -74,8 +80,39 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+func HandleGrapple(delta: float) -> void:
+	if not grapple_control:
+		return
+	
+	if Input.is_action_just_pressed("Grapple"):
+		if not is_grappling:
+			if grapple_control.launch():
+				is_grappling = true
+		else:
+			release_grapple()
+			return
+	
+	if Input.is_action_just_released("Grapple"):
+		if is_grappling:
+			release_grapple()
+			return
+	
+	if is_grappling:
+		grapple_control.handle_grapple(delta)
+
+
+func release_grapple() -> void:
+	is_grappling = false
+	if grapple_control and grapple_control.has_method("retract"):
+		grapple_control.retract()
+
+
 func HorizontalMovements():
 	moveDirection = Input.get_axis("KeyLeft", "KeyRight")
+	if is_grappling:
+		if moveDirection != 0:
+			velocity.x += moveDirection * Acceleration * 1.5
+		return
 	velocity.x = move_toward(velocity.x, moveDirection * moveSpeed, Acceleration)
 
 
@@ -96,11 +133,15 @@ func GetInputStates():
 
 
 func HandleAnimation():
+	if not Sprite:
+		return
 	
 	Sprite.flip_h = (facing > 0)
 	
 	# Start attack
 	if (KeyAttack && !IsAttacking):
+		if is_grappling:
+			return
 		IsAttacking = true
 		
 		if (randi() % 2 == 0):
@@ -112,6 +153,14 @@ func HandleAnimation():
 	
 	# Keep attack animation from being interrupted
 	if (IsAttacking):
+		return
+	
+	# Grapple animation
+	if is_grappling:
+		if Sprite.sprite_frames.has_animation("Grapple"):
+			Sprite.play("Grapple")
+		elif Sprite.sprite_frames.has_animation("grapple"):
+			Sprite.play("grapple")
 		return
 	
 	# Normal animations
@@ -128,7 +177,9 @@ func HandleAnimation():
 
 
 func HandleGravity(delta: float):
-	if (!is_on_floor()):
+	if is_grappling:
+		velocity.y += Gravity * delta * 0.3
+	elif (!is_on_floor()):
 		velocity.y += Gravity * delta
 	else:
 		jump = 0
@@ -136,6 +187,11 @@ func HandleGravity(delta: float):
 
 func HandleJump():
 	if(KeyJumpPressed):
+		if is_grappling:
+			release_grapple()
+			velocity.y = JumpVelocity
+			jump = 1
+			return
 		if(jump < MaxJumps):
 			velocity.y = JumpVelocity
 			jump += 1
@@ -190,6 +246,7 @@ func die():
 	if IsDead:
 		return
 	
+	release_grapple()
 	IsDead = true
 	IsAttacking = false
 	
@@ -197,17 +254,21 @@ func die():
 	velocity = Vector2.ZERO
 	
 	# Disable attack hitbox
-	hit_box.set_active(false)
+	if hit_box:
+		hit_box.set_active(false)
 	
 	# Disable hurtbox
 	if hurt_box:
 		hurt_box.set_active(false)
 	
 	# Play death animation
-	Sprite.play("Death")
+	if Sprite:
+		Sprite.play("Death")
 
 
 func respawn():
+	release_grapple()
+	
 	# Reset position
 	global_position = SpawnPosition
 	
@@ -227,14 +288,16 @@ func respawn():
 	IsDead = false
 	
 	# Disable attack hitbox
-	hit_box.set_active(false)
+	if hit_box:
+		hit_box.set_active(false)
 	
 	# Re-enable hurtbox
 	if hurt_box:
 		hurt_box.set_active(true)
 	
 	# Play idle animation
-	Sprite.play("Idle")
+	if Sprite:
+		Sprite.play("Idle")
 
 
 #endregion

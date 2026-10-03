@@ -8,8 +8,10 @@
 [ext_resource type="Texture2D" uid="uid://dl4k7qbebrxa6" path="res://Assets/Player/Colour1/_Death.png" id="4_ksbbd"]
 [ext_resource type="Texture2D" uid="uid://bqm2jgwy65cn1" path="res://Assets/Player/Colour1/_Run.png" id="4_nn08x"]
 [ext_resource type="Texture2D" uid="uid://buo3aeegwe8w6" path="res://Assets/Player/Colour1/_Jump.png" id="5_megsn"]
+[ext_resource type="Texture2D" uid="uid://bpgnj32s4a6cb" path="res://Assets/Player/Colour1/_WallHang.png" id="6_glx4g"]
 [ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="9_megsn"]
 [ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="10_yoq75"]
+[ext_resource type="Script" uid="uid://bf350k6myafuc" path="res://Scripts/grapple_control.gd" id="11_ksbbd"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(11, 34)
@@ -105,6 +107,10 @@ region = Rect2(120, 0, 120, 80)
 [sub_resource type="AtlasTexture" id="AtlasTexture_m0x7a"]
 atlas = ExtResource("2_52ee3")
 region = Rect2(240, 0, 120, 80)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vmcrb"]
+atlas = ExtResource("6_glx4g")
+region = Rect2(0, 0, 120, 80)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_5v66d"]
 atlas = ExtResource("1_rpqav")
@@ -291,6 +297,14 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_vmcrb")
+}],
+"loop": 1,
+"name": &"Grapple",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_5v66d")
 }, {
 "duration": 1.0,
@@ -390,7 +404,7 @@ shape = SubResource("RectangleShape2D_vu3c0")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1992189606]
 position = Vector2(2, -2)
 sprite_frames = SubResource("SpriteFrames_nk8u2")
-animation = &"Run"
+animation = &"Idle"
 autoplay = "Idle"
 
 [node name="HitBox" type="Area2D" parent="." unique_id=214301121]
@@ -415,3 +429,16 @@ shape = SubResource("RectangleShape2D_mfv6u")
 position = Vector2(-1, 6)
 limit_enabled = false
 position_smoothing_enabled = true
+
+[node name="GrappleControl" type="Node2D" parent="." unique_id=1678476114]
+script = ExtResource("11_ksbbd")
+
+[node name="RayCast2D" type="RayCast2D" parent="GrappleControl" unique_id=531194423]
+position = Vector2(1, 8)
+target_position = Vector2(150, 0)
+
+[node name="Line2D" type="Line2D" parent="GrappleControl" unique_id=965396334]
+visible = false
+points = PackedVector2Array(0, 0, 0, 0)
+width = 3.0
+default_color = Color(0.47884065, 0.47781467, 0, 1)

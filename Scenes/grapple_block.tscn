@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://ugkkiyhat2lx"]
+
+[ext_resource type="Texture2D" uid="uid://bhikvyxq1iyss" path="res://Assets/World/stringstar fields/tileset.png" id="1_k6nbq"]
+[ext_resource type="Script" path="res://Scripts/grapple_block.gd" id="2_gpbk"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k6khd"]
+atlas = ExtResource("1_k6nbq")
+region = Rect2(128, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p5xo4"]
+atlas = ExtResource("1_k6nbq")
+region = Rect2(112, 32, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_nk8u2"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k6khd")
+}],
+"loop": 1,
+"name": &"Grappled",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p5xo4")
+}],
+"loop": 1,
+"name": &"Idle",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dj5o7"]
+size = Vector2(16, 16)
+
+[node name="GrappleBlock" type="Node2D" unique_id=800138195]
+script = ExtResource("2_gpbk")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=681506381]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="StaticBody2D" unique_id=481286858]
+sprite_frames = SubResource("SpriteFrames_nk8u2")
+animation = &"Idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=262276298]
+shape = SubResource("RectangleShape2D_dj5o7")
