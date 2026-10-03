@@ -440,5 +440,5 @@ target_position = Vector2(150, 0)
 [node name="Line2D" type="Line2D" parent="GrappleControl" unique_id=965396334]
 visible = false
 points = PackedVector2Array(0, 0, 0, 0)
-width = 3.0
-default_color = Color(0.47884065, 0.47781467, 0, 1)
+width = 2.0
+default_color = Color(0.19583392, 0.51643956, 0.94414073, 1)

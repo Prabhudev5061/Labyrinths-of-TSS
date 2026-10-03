@@ -110,8 +110,6 @@ func release_grapple() -> void:
 func HorizontalMovements():
 	moveDirection = Input.get_axis("KeyLeft", "KeyRight")
 	if is_grappling:
-		if moveDirection != 0:
-			velocity.x += moveDirection * Acceleration * 1.5
 		return
 	velocity.x = move_toward(velocity.x, moveDirection * moveSpeed, Acceleration)
 
@@ -178,7 +176,7 @@ func HandleAnimation():
 
 func HandleGravity(delta: float):
 	if is_grappling:
-		velocity.y += Gravity * delta * 0.3
+		velocity.y += Gravity * delta
 	elif (!is_on_floor()):
 		velocity.y += Gravity * delta
 	else:
@@ -189,7 +187,7 @@ func HandleJump():
 	if(KeyJumpPressed):
 		if is_grappling:
 			release_grapple()
-			velocity.y = JumpVelocity
+			velocity.y = minf(velocity.y, JumpVelocity)
 			jump = 1
 			return
 		if(jump < MaxJumps):

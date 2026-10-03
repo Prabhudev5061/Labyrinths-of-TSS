@@ -1,9 +1,16 @@
 extends Node2D
 
-@export var rest_length: float = 25.0
-@export var stiffness: float = 28.0
-@export var damping: float = 2.5
-@export var max_reach: float = 220.0
+# ============================================================
+# PENDULUM SWING & SPRING TUNING PARAMETERS
+# ============================================================
+@export_group("Grapple Pendulum Physics")
+@export var grapple_spring_strength: float = 350.0   # Radial spring stiffness holding rope length
+@export var grapple_damping: float = 12.0            # Radial damping against stretch oscillations
+@export var grapple_control_force: float = 650.0     # Tangential swing acceleration from A / D
+@export var grapple_tangent_damping: float = 0.5     # Subtle air resistance along swing arc
+@export var grapple_max_speed: float = 650.0         # Safety maximum velocity cap
+@export var max_reach: float = 220.0                 # Maximum reach to anchor block
+@export var min_rope_length: float = 20.0            # Minimum rope clamp distance
 
 @onready var player: CharacterBody2D = get_parent()
 @onready var ray: RayCast2D = $RayCast2D
@@ -12,6 +19,7 @@ extends Node2D
 var launched: bool = false
 var target_block: Node2D = null
 var target: Vector2 = Vector2.ZERO
+var rope_length: float = 0.0
 
 var is_grappling: bool:
 	get:
@@ -47,6 +55,9 @@ func launch() -> bool:
 
 	target_block = best_target
 	target = target_block.global_position
+	# Store initial rope length as pendulum constraint distance
+	var initial_dist = player.global_position.distance_to(target)
+	rope_length = clampf(initial_dist, min_rope_length, max_reach)
 	launched = true
 
 	# Set GrappleBlock animation to Grappled
@@ -105,6 +116,7 @@ func retract() -> void:
 
 	target_block = null
 	launched = false
+	rope_length = 0.0
 
 	if rope:
 		rope.hide()
@@ -119,26 +131,72 @@ func handle_grapple(delta: float) -> void:
 		retract()
 		return
 
+	# Fixed anchor position
 	target = target_block.global_position
-	var target_dir = player.global_position.direction_to(target)
-	var target_dist = player.global_position.distance_to(target)
+	var to_player: Vector2 = player.global_position - target
+	var current_dist: float = to_player.length()
 
-	var displacement = target_dist - rest_length
-	var force = Vector2.ZERO
+	if current_dist < 0.001:
+		to_player = Vector2(0.001, 0.001)
+		current_dist = to_player.length()
 
-	if displacement > 0:
-		var spring_force_magnitude = stiffness * displacement
-		var spring_force = target_dir * spring_force_magnitude
+	# Unit vector pointing outward from anchor to player
+	var radial_dir: Vector2 = to_player / current_dist
 
-		var vel_dot = player.velocity.dot(target_dir)
-		var damping_force = -damping * vel_dot * target_dir
+	# Clockwise perpendicular tangent vector (points rightward when player is below anchor)
+	var tangent_cw: Vector2 = Vector2(radial_dir.y, -radial_dir.x)
 
-		force = spring_force + damping_force
+	# ------------------------------------------------------------
+	# 1. RADIAL SPRING-DAMPER ROPE CONSTRAINT
+	# ------------------------------------------------------------
+	var stretch: float = current_dist - rope_length
+	var radial_vel: float = player.velocity.dot(radial_dir) # Positive = stretching outward
+	var radial_force: Vector2 = Vector2.ZERO
 
-	player.velocity += force * delta
+	if stretch > 0.0:
+		var spring_force_mag: float = grapple_spring_strength * stretch
+		var damp_force_mag: float = grapple_damping * radial_vel
+		var inward_tension_mag: float = spring_force_mag + damp_force_mag
+		if inward_tension_mag > 0.0:
+			radial_force = -radial_dir * inward_tension_mag
+		
+		# Prevent outward radial drift when rope is taut
+		if radial_vel > 0.0:
+			player.velocity -= radial_dir * (radial_vel * minf(1.0, 15.0 * delta))
+	else:
+		# When within rope length, rope is slack: do NOT pull player into the block
+		pass
 
-	# Update facing direction towards block during grapple
-	if abs(player.global_position.x - target.x) > 4.0:
+	# ------------------------------------------------------------
+	# 2. TANGENTIAL PLAYER INPUT ACCELERATION (A / D CONTROL)
+	# ------------------------------------------------------------
+	var swing_input: float = Input.get_axis("KeyLeft", "KeyRight")
+	var tangent_force: Vector2 = Vector2.ZERO
+	if absf(swing_input) > 0.05:
+		tangent_force = tangent_cw * (swing_input * grapple_control_force)
+
+	# ------------------------------------------------------------
+	# 3. TANGENTIAL AIR RESISTANCE DAMPING
+	# ------------------------------------------------------------
+	var tangent_vel: float = player.velocity.dot(tangent_cw)
+	var tangent_drag: Vector2 = -tangent_cw * (tangent_vel * grapple_tangent_damping)
+
+	# ------------------------------------------------------------
+	# 4. INTEGRATE ACCELERATIONS INTO VELOCITY
+	# ------------------------------------------------------------
+	player.velocity += (radial_force + tangent_force + tangent_drag) * delta
+
+	# ------------------------------------------------------------
+	# 5. VELOCITY CAP SAFETY
+	# ------------------------------------------------------------
+	var current_speed: float = player.velocity.length()
+	if current_speed > grapple_max_speed:
+		player.velocity = (player.velocity / current_speed) * grapple_max_speed
+
+	# ------------------------------------------------------------
+	# 6. FACING DIRECTION & SPRITE FLIP
+	# ------------------------------------------------------------
+	if absf(player.global_position.x - target.x) > 4.0:
 		if target.x < player.global_position.x:
 			player.facing = 1
 		else:
