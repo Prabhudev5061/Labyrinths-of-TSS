@@ -112,7 +112,7 @@ shape = SubResource("RectangleShape2D_nk8u2")
 
 [node name="HitBox" type="Area2D" parent="JumpPadEnemy" unique_id=927847967]
 script = ExtResource("5_f0art")
-damage = 25
+damage = 15
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/HitBox" unique_id=422727462]

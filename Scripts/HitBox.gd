@@ -1,8 +1,11 @@
 class_name HitBox
 extends Area2D
 
+signal hit_landed(target: Node)
+
 @export var damage := 10
 
+var is_active: bool = false
 var _damaged_targets: Array[Node] = []
 
 func _init() -> void:
@@ -14,6 +17,7 @@ func _ready() -> void:
 	set_active(false)
 
 func set_active(active: bool) -> void:
+	is_active = active
 	set_deferred("monitoring", active)
 	set_deferred("monitorable", active)
 	if not active:
@@ -28,6 +32,7 @@ func can_damage(target: Node) -> bool:
 func register_hit(target: Node) -> void:
 	if not _damaged_targets.has(target):
 		_damaged_targets.append(target)
+		hit_landed.emit(target)
 
 func _on_area_exited(area: Area2D) -> void:
 	if area is HurtBox:

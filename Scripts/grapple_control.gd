@@ -221,6 +221,11 @@ func update_rope() -> void:
 		rope.set_point_position(1, target_local)
 
 
+# ============================================================
+# TARGETING
+# ============================================================
+
+
 func find_valid_target() -> Node2D:
 	if player == null:
 		return null
@@ -229,39 +234,50 @@ func find_valid_target() -> Node2D:
 	if tree == null:
 		return null
 
-	var candidate_nodes = tree.get_nodes_in_group("grapple_block")
-	var unique_blocks: Array[Node2D] = []
+	var candidate_nodes = tree.get_nodes_in_group("grapple_block") + tree.get_nodes_in_group("enemy")
+	var unique_targets: Array[Node2D] = []
 
 	for node in candidate_nodes:
-		var block: Node2D = null
+		var target_candidate: Node2D = null
 		if node is GrappleBlock:
-			block = node
+			target_candidate = node
 		elif node.owner is GrappleBlock:
-			block = node.owner as Node2D
+			target_candidate = node.owner as Node2D
 		elif node.get_parent() is GrappleBlock:
-			block = node.get_parent() as Node2D
+			target_candidate = node.get_parent() as Node2D
 		elif node.name == "GrappleBlock" or (node.get_parent() and node.get_parent().name == "GrappleBlock"):
-			block = node if node.name == "GrappleBlock" else node.get_parent() as Node2D
+			target_candidate = node if node.name == "GrappleBlock" else node.get_parent() as Node2D
+		elif node.is_in_group("enemy") or (node.get_parent() and node.get_parent().is_in_group("enemy")):
+			if node is CharacterBody2D:
+				target_candidate = node as Node2D
+			elif node.get_node_or_null("JumpPadEnemy") is CharacterBody2D:
+				target_candidate = node.get_node("JumpPadEnemy") as Node2D
+			elif node is Node2D:
+				target_candidate = node as Node2D
 
-		if block != null and is_instance_valid(block) and not unique_blocks.has(block):
-			unique_blocks.append(block)
+		if target_candidate != null and is_instance_valid(target_candidate):
+			# Skip dead targets
+			if target_candidate.get("IsDead") == true or (target_candidate.get_parent() and target_candidate.get_parent().get("IsDead") == true):
+				continue
+			if not unique_targets.has(target_candidate):
+				unique_targets.append(target_candidate)
 
-	if unique_blocks.is_empty():
+	if unique_targets.is_empty():
 		return null
 
-	var best_block: Node2D = null
+	var best_target: Node2D = null
 	var best_dist: float = max_reach
 	var player_pos: Vector2 = player.global_position
 
-	for block in unique_blocks:
-		var block_pos: Vector2 = block.global_position
-		var dist: float = player_pos.distance_to(block_pos)
+	for candidate in unique_targets:
+		var cand_pos: Vector2 = candidate.global_position
+		var dist: float = player_pos.distance_to(cand_pos)
 		if dist <= max_reach and dist < best_dist:
-			if has_line_of_sight(player_pos, block_pos, block):
+			if has_line_of_sight(player_pos, cand_pos, candidate):
 				best_dist = dist
-				best_block = block
+				best_target = candidate
 
-	return best_block
+	return best_target
 
 
 func has_line_of_sight(from_pos: Vector2, to_pos: Vector2, target_block_node: Node2D) -> bool:

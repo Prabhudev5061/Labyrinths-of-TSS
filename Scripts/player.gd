@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
+signal died(is_void: bool)
+
 #region Player Variables
 #Nodes
 @onready var Sprite = $AnimatedSprite2D
@@ -8,6 +11,7 @@ extends CharacterBody2D
 @onready var hit_box_collision = $HitBox/CollisionShape2D
 @onready var hurt_box = $HurtBox
 @onready var grapple_control = get_node_or_null("GrappleControl")
+@onready var camera = get_node_or_null("Camera2D")
 
 var is_grappling = false
 
@@ -32,6 +36,23 @@ var Health = 100
 var IsDead = false
 var SpawnPosition = Vector2.ZERO
 
+#Hit Reaction & Feedback Variables
+@export_group("Hit Reaction & Feedback")
+@export var hit_stun_duration: float = 0.25
+@export var invincibility_duration: float = 0.5
+@export var knockback_force: float = 160.0
+@export var blink_duration: float = 0.3
+@export var hit_camera_shake_strength: float = 6.0
+@export var hit_camera_shake_duration: float = 0.2
+@export var death_delay: float = 0.6
+@export var void_death_delay: float = 0.3
+@export var restart_fade_time: float = 0.25
+
+var is_hit_stunned: bool = false
+var hit_stun_timer: float = 0.0
+var is_invincible: bool = false
+var invincibility_timer: float = 0.0
+
 #Input Variables
 var KeyUp = false
 var KeyDown = false
@@ -44,8 +65,13 @@ var KeyAttack = false
 
 
 func _ready():
+	add_to_group("player")
 	# Save player's starting position
 	SpawnPosition = global_position
+	
+	# Floor snap and platform settings to ensure smooth riding on moving platforms
+	floor_snap_length = 14.0
+	platform_on_leave = PlatformOnLeave.PLATFORM_ON_LEAVE_ADD_VELOCITY
 	
 	# Animation finished signal
 	Sprite.animation_finished.connect(on_animation_finished)
@@ -57,6 +83,37 @@ func _ready():
 func _physics_process(delta: float) -> void:
 	# Stop all player control while dead
 	if IsDead:
+		return
+	
+	# Process hit stun & invincibility timers
+	if invincibility_timer > 0.0:
+		invincibility_timer -= delta
+		if invincibility_timer <= 0.0:
+			is_invincible = false
+	
+	if hit_stun_timer > 0.0:
+		hit_stun_timer -= delta
+		if hit_stun_timer <= 0.0:
+			is_hit_stunned = false
+	
+	# Stunned state ignores inputs and handles knockback deceleration
+	if is_hit_stunned:
+		KeyUp = false
+		KeyDown = false
+		KeyLeft = false
+		KeyRight = false
+		KeyJump = false
+		KeyJumpPressed = false
+		KeyAttack = false
+		moveDirection = 0
+		
+		# Decelerate horizontal velocity smoothly from knockback
+		velocity.x = move_toward(velocity.x, 0.0, Acceleration * 1.5)
+		HandleGravity(delta)
+		HandleAnimation()
+		if hit_box:
+			hit_box.set_active(false)
+		move_and_slide()
 		return
 	
 	#Input State
@@ -135,6 +192,14 @@ func HandleAnimation():
 		return
 	
 	Sprite.flip_h = (facing > 0)
+	
+	# Keep playing Hit animation while stunned
+	if is_hit_stunned:
+		if Sprite.sprite_frames.has_animation("Hit"):
+			Sprite.play("Hit")
+		elif Sprite.sprite_frames.has_animation("hit"):
+			Sprite.play("hit")
+		return
 	
 	# Start attack
 	if (KeyAttack && !IsAttacking):
@@ -227,76 +292,139 @@ func hitbox_control():
 
 #region Health / Damage / Death
 
-func take_damage(damage: int):
-	if IsDead:
+func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO):
+	if IsDead or is_invincible:
 		return
 	
-	Health -= damage
+	var hit_pos = hit_position if hit_position != Vector2.INF else global_position
+	var hit_dir = hit_direction
+	if hit_dir == Vector2.ZERO:
+		hit_dir = Vector2(facing, -0.3).normalized()
 	
+	# Interrupt grapple if hit mid-grapple
+	if is_grappling:
+		release_grapple()
+	
+	# Interrupt attack if hit mid-swing
+	IsAttacking = false
+	if hit_box:
+		hit_box.set_active(false)
+	
+	Health -= damage
 	print("Player Health: ", Health)
+	
+	# Blood particle splatter
+	CombatEffects.spawn_blood(get_tree(), hit_pos, hit_dir, damage)
+	
+	# Sprite white flash / blink
+	CombatEffects.blink_sprite(Sprite, blink_duration)
+	
+	# Camera shake (player only)
+	if camera and camera.has_method("shake"):
+		camera.shake(hit_camera_shake_strength, hit_camera_shake_duration)
+	
+	damaged.emit(damage, hit_pos, hit_dir)
 	
 	if Health <= 0:
 		Health = 0
 		die()
+		return
+	
+	# Stun & Invincibility window
+	is_hit_stunned = true
+	hit_stun_timer = hit_stun_duration
+	is_invincible = true
+	invincibility_timer = invincibility_duration
+	
+	# Knockback impulse away from damage source
+	var kb_x = hit_dir.x
+	if absf(kb_x) < 0.1:
+		kb_x = float(facing)
+	velocity = Vector2(signf(kb_x) * knockback_force, minf(-120.0, hit_dir.y * knockback_force))
+	
+	# Play Hit animation
+	if Sprite.sprite_frames.has_animation("Hit"):
+		Sprite.play("Hit")
+	elif Sprite.sprite_frames.has_animation("hit"):
+		Sprite.play("hit")
 
 
-func die():
+func die(is_void: bool = false):
 	if IsDead:
 		return
 	
 	release_grapple()
 	IsDead = true
 	IsAttacking = false
+	is_hit_stunned = false
+	hit_stun_timer = 0.0
+	is_invincible = false
+	invincibility_timer = 0.0
 	
 	# Stop movement
 	velocity = Vector2.ZERO
 	
-	# Disable attack hitbox
+	# Disable attack hitbox & hurtbox
 	if hit_box:
 		hit_box.set_active(false)
-	
-	# Disable hurtbox
 	if hurt_box:
 		hurt_box.set_active(false)
 	
-	# Play death animation
-	if Sprite:
-		Sprite.play("Death")
+	# Reset shader flash if any
+	if Sprite and Sprite.material is ShaderMaterial:
+		(Sprite.material as ShaderMaterial).set_shader_parameter("flash_modifier", 0.0)
+	
+	died.emit(is_void)
+	
+	if is_void:
+		# Void death: short delay, no long death animation
+		get_tree().create_timer(void_death_delay).timeout.connect(_on_death_delay_timeout)
+	else:
+		# Combat death: play death animation if available, otherwise timer
+		if Sprite and Sprite.sprite_frames.has_animation("Death"):
+			Sprite.play("Death")
+		else:
+			get_tree().create_timer(death_delay).timeout.connect(_on_death_delay_timeout)
 
 
-func respawn():
-	release_grapple()
-	
-	# Reset position
-	global_position = SpawnPosition
-	
-	# Reset health
-	Health = MaxHealth
-	
-	# Reset movement
-	velocity = Vector2.ZERO
-	
-	# Reset jump
-	jump = 0
-	
-	# Reset attack state
-	IsAttacking = false
-	
-	# Reset death state
-	IsDead = false
-	
-	# Disable attack hitbox
-	if hit_box:
-		hit_box.set_active(false)
-	
-	# Re-enable hurtbox
-	if hurt_box:
-		hurt_box.set_active(true)
-	
-	# Play idle animation
-	if Sprite:
-		Sprite.play("Idle")
+## Called when entering a void / KillZone area. Bypasses invincibility and prompts death flow.
+func take_void_damage() -> void:
+	if IsDead:
+		return
+	die(true)
 
+
+var _is_restarting: bool = false
+
+
+## Reloads the current scene, optionally performing a short fade to black.
+func restart_level() -> void:
+	if _is_restarting:
+		return
+	_is_restarting = true
+	
+	# Ensure normal engine time scale and unpaused state
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	
+	if restart_fade_time > 0.0 and is_inside_tree() and get_tree().current_scene != null:
+		var canvas = CanvasLayer.new()
+		canvas.layer = 100
+		var rect = ColorRect.new()
+		rect.color = Color(0, 0, 0, 0)
+		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		canvas.add_child(rect)
+		get_tree().current_scene.add_child(canvas)
+		
+		var tween = create_tween()
+		if tween != null:
+			tween.tween_property(rect, "color:a", 1.0, restart_fade_time)
+			tween.finished.connect(func():
+				get_tree().call_deferred("reload_current_scene")
+			)
+			return
+	
+	get_tree().call_deferred("reload_current_scene")
 
 #endregion
 
@@ -308,4 +436,8 @@ func on_animation_finished():
 	
 	# Death animation finished
 	elif Sprite.animation == "Death":
-		respawn()
+		restart_level()
+
+
+func _on_death_delay_timeout() -> void:
+	restart_level()

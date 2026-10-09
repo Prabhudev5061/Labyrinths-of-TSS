@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://cf6y2v8killzone"]
+
+[ext_resource type="Script" path="res://Scripts/kill_zone.gd" id="1_script"]
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_void"]
+
+[node name="KillZone" type="Area2D"]
+collision_layer = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("WorldBoundaryShape2D_void")

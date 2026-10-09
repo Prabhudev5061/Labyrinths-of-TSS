@@ -8,6 +8,10 @@
 [ext_resource type="PackedScene" uid="uid://vgf06va2tgqo" path="res://Scenes/jump_pad.tscn" id="5_3d0ua"]
 [ext_resource type="PackedScene" uid="uid://5xms6athdxkv" path="res://Scenes/jump_pad_enemy.tscn" id="6_m3ir4"]
 [ext_resource type="PackedScene" uid="uid://ugkkiyhat2lx" path="res://Scenes/grapple_block.tscn" id="6_w5b1h"]
+[ext_resource type="PackedScene" uid="uid://c1qjq46ru2r17" path="res://Scenes/Skeleton.tscn" id="7_gdoso"]
+[ext_resource type="PackedScene" uid="uid://cf6y2v8killzone" path="res://Scenes/KillZone.tscn" id="8_killzone"]
+[ext_resource type="PackedScene" path="res://Scenes/Coin.tscn" id="9_coin"]
+[ext_resource type="PackedScene" path="res://Scenes/CoinHUD.tscn" id="10_hud"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2v7ry"]
 texture = ExtResource("2_wfdhh")
@@ -275,6 +279,15 @@ position = Vector2(536, 200)
 [node name="GrappleBlock" parent="Level" unique_id=800138195 instance=ExtResource("6_w5b1h")]
 position = Vector2(258, 97)
 
+[node name="Skeleton" parent="Level" unique_id=2124595543 instance=ExtResource("7_gdoso")]
+position = Vector2(293, 166)
+
+[node name="KillZone" parent="Level" unique_id=987654321 instance=ExtResource("8_killzone")]
+position = Vector2(528, 340)
+
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=123456789]
+position = Vector2(183, 154)
+
 [node name="Player" type="Node2D" parent="." unique_id=868233513]
 
 [node name="Player" parent="Player" unique_id=2026549262 instance=ExtResource("1_7nyux")]
@@ -284,3 +297,16 @@ position = Vector2(183, 154)
 
 [node name="JumpPadEnemy" parent="Enemies" unique_id=1036347954 instance=ExtResource("6_m3ir4")]
 position = Vector2(696, 184)
+
+[node name="CoinHUD" parent="." instance=ExtResource("10_hud")]
+
+[node name="Coins" type="Node2D" parent="."]
+
+[node name="Coin1" parent="Coins" instance=ExtResource("9_coin")]
+position = Vector2(230, 165)
+
+[node name="Coin2" parent="Coins" instance=ExtResource("9_coin")]
+position = Vector2(258, 75)
+
+[node name="Coin3" parent="Coins" instance=ExtResource("9_coin")]
+position = Vector2(536, 120)

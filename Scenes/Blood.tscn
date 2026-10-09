@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://gf4kbqrxnqdg"]
+
+[ext_resource type="Texture2D" uid="uid://5q4rlcce2ss2" path="res://Assets/Enemies/blood splatter..png" id="1_8ltjh"]
+[ext_resource type="Script" uid="uid://460ubobqi8ho" path="res://Scripts/Blood.gd" id="2_b3ffc"]
+
+[sub_resource type="Curve" id="Curve_blood"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.25), -1.1, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_blood"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(1, 0.15, 0.15, 1, 0.65, 0.04, 0.04, 0.95, 0.35, 0, 0, 0)
+
+[node name="CPUParticles2D" type="CPUParticles2D" unique_id=850139508]
+z_index = 50
+emitting = false
+amount = 35
+texture = ExtResource("1_8ltjh")
+lifetime = 0.65
+one_shot = true
+explosiveness = 0.9
+lifetime_randomness = 0.6
+spread = 50.0
+gravity = Vector2(0, 480)
+initial_velocity_min = 80.0
+initial_velocity_max = 260.0
+angular_velocity_min = -180.0
+angular_velocity_max = 180.0
+scale_amount_min = 0.5
+scale_amount_max = 0.5
+scale_amount_curve = SubResource("Curve_blood")
+color_ramp = SubResource("Gradient_blood")
+script = ExtResource("2_b3ffc")
+
+[node name="SecondaryBurst" type="CPUParticles2D" parent="." unique_id=741829031]
+z_index = 50
+emitting = false
+amount = 12
+texture = ExtResource("1_8ltjh")
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.95
+lifetime_randomness = 0.5
+spread = 180.0
+gravity = Vector2(0, 320)
+initial_velocity_min = 40.0
+initial_velocity_max = 130.0
+scale_amount_min = 0.5
+scale_amount_max = 0.5
+scale_amount_curve = SubResource("Curve_blood")
+color_ramp = SubResource("Gradient_blood")
+
+[node name="Timer" type="Timer" parent="." unique_id=584835234]
+wait_time = 0.9
+one_shot = true
+autostart = true
+
+[connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

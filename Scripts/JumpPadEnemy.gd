@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
+
 @onready var enemysprite = $AnimatedSprite2D
 @onready var enemycollison = $CollisionShape2D
 @onready var detectioncollison = $PlayerDetection/CollisionShape2D
@@ -20,8 +22,21 @@ const MaxHealth = 30
 var Health = MaxHealth
 var IsDead = false
 
+# Hit Reaction & Feedback Variables
+@export_group("Hit Reaction & Feedback")
+@export var hit_stun_duration: float = 0.25
+@export var knockback_force: float = 140.0
+@export var blink_duration: float = 0.3
+
+var is_hit_stunned: bool = false
+var hit_stun_timer: float = 0.0
+
 
 func _ready():
+	add_to_group("enemy")
+	if get_parent():
+		get_parent().add_to_group("enemy")
+
 	# Enemy HitBox starts disabled
 	hit_box.set_active(false)
 
@@ -32,6 +47,18 @@ func _ready():
 func _physics_process(delta):
 	# Stop all logic after death
 	if IsDead:
+		return
+
+	# If stunned by hit, pause chase/attack and recover
+	if is_hit_stunned:
+		hit_stun_timer -= delta
+		if hit_stun_timer <= 0.0:
+			is_hit_stunned = false
+		
+		_enemy_Gravity(delta)
+		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+		hit_box.set_active(false)
+		move_and_slide()
 		return
 
 	_enemy_Gravity(delta)
@@ -115,9 +142,17 @@ func hitbox_control():
 # HEALTH / DAMAGE
 # ============================================================
 
-func take_damage(damage: int):
+func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO):
 	if IsDead:
 		return
+
+	var hit_pos = hit_position if hit_position != Vector2.INF else global_position
+	var hit_dir = hit_direction
+	if hit_dir == Vector2.ZERO:
+		if player != null:
+			hit_dir = (global_position - player.global_position).normalized()
+		else:
+			hit_dir = Vector2.RIGHT
 
 	print("Enemy hit for ", damage, " damage")
 
@@ -125,9 +160,26 @@ func take_damage(damage: int):
 
 	print("Enemy Health: ", Health, "/", MaxHealth)
 
+	# Centralized blood particle splatter and sprite flash
+	CombatEffects.spawn_blood(get_tree(), hit_pos, hit_dir, damage)
+	CombatEffects.blink_sprite(enemysprite, blink_duration)
+
+	damaged.emit(damage, hit_pos, hit_dir)
+
 	if Health <= 0:
 		Health = 0
 		die()
+		return
+
+	# Physical stagger (knockback + brief stun interrupting current behavior)
+	is_hit_stunned = true
+	hit_stun_timer = hit_stun_duration
+	hit_box.set_active(false)
+
+	var kb_x = hit_dir.x
+	if absf(kb_x) < 0.1:
+		kb_x = 1.0 if (player != null and player.global_position.x < global_position.x) else -1.0
+	velocity = Vector2(signf(kb_x) * knockback_force, minf(-80.0, hit_dir.y * knockback_force))
 
 
 # ============================================================
@@ -139,6 +191,8 @@ func die():
 		return
 
 	IsDead = true
+	is_hit_stunned = false
+	hit_stun_timer = 0.0
 
 	print("Enemy Died")
 
