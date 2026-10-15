@@ -172,3 +172,84 @@ Defined in [`Scripts/JumpPadEnemy.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts
 - Stomp detector always triggers player bounce impulse even if enemy is stunned or attacking.
 - `max_attack_time: float = 1.5s`: Ensures JumpPadEnemy never stays stuck in mid-air or attack state.
 - `max_hit_time: float = 0.6s`: Ensures stunned JumpPadEnemy reliably recovers to IDLE.
+
+---
+
+## 8. Goblin FSM Overview (Companion & Enemy Duality)
+
+Defined in [`Scripts/Goblin.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/Goblin.gd).
+
+### States (`enum State`)
+- `IDLE`: Resting in place. When hired, waits near the player. When unhired with coins, awaits interaction. When unhired with 0 coins, scans for player.
+- `WANDER`: Peaceful patrol within bounds or exploring local terrain.
+- `FOLLOW`: Active companion movement keeping pace with the player within `follow_distance_min` to `follow_distance_max`.
+- `CHASE`: Hostile pursuit of detected combat target (player if unhired enemy, hostile enemy if hired companion).
+- `JUMP`: Obstacle traversal or gap-clearing jump triggered by `ObstacleRayLow`/`ObstacleRayHigh` or `LedgeRay`.
+- `GRAPPLE`: Dynamic zipline pull towards an overhead `grapple_block` node using `GrappleLine`.
+- `ATTACK`: Melee weapon swing using weighted random selection (`Attack` or `Attack2`) with frame-driven HitBox windows.
+- `HIT`: Stunned by incoming damage, plays hit reaction and takes knockback.
+- `DEAD`: Fatal damage state, deactivates collisions and frees node after death animation.
+
+### Allowed Transitions Table (Goblin)
+| Current State | Permitted Next States | Trigger / Condition |
+| :--- | :--- | :--- |
+| **IDLE** | `WANDER`, `FOLLOW`, `CHASE`, `JUMP`, `GRAPPLE`, `HIT`, `DEAD` | Idle timeout (`WANDER`), player moves far when hired (`FOLLOW`), target spotted (`CHASE`), obstacle navigation (`JUMP`/`GRAPPLE`), damage (`HIT`), death (`DEAD`) |
+| **WANDER** | `IDLE`, `FOLLOW`, `CHASE`, `JUMP`, `GRAPPLE`, `HIT`, `DEAD` | Wander timer expired or wall (`IDLE`), player distance (`FOLLOW`), target spotted (`CHASE`), damage (`HIT`), death (`DEAD`) |
+| **FOLLOW** | `IDLE`, `CHASE`, `JUMP`, `GRAPPLE`, `HIT`, `DEAD` | Reached close follow range (`IDLE`), enemy spotted (`CHASE`), wall/gap obstacle (`JUMP`/`GRAPPLE`), damage (`HIT`), death (`DEAD`) |
+| **CHASE** | `ATTACK`, `FOLLOW`, `IDLE`, `JUMP`, `GRAPPLE`, `HIT`, `DEAD` | Within attack range (`ATTACK`), target lost or dead (`FOLLOW` or `IDLE`), wall/gap obstacle (`JUMP`/`GRAPPLE`), damage (`HIT`), death (`DEAD`) |
+| **JUMP** | `FOLLOW`, `CHASE`, `IDLE`, `GRAPPLE`, `HIT`, `DEAD` | Landing on floor (`FOLLOW`, `CHASE`, or `IDLE`), mid-air grapple lock (`GRAPPLE`), damage (`HIT`), death (`DEAD`) |
+| **GRAPPLE** | `FOLLOW`, `CHASE`, `IDLE`, `HIT`, `DEAD` | Reached anchor position or release timeout (`FOLLOW`, `CHASE`, or `IDLE`), damage (`HIT`), death (`DEAD`) |
+| **ATTACK** | `FOLLOW`, `CHASE`, `IDLE`, `HIT`, `DEAD` | Attack animation finished or safety timeout (`FOLLOW` if ally, `CHASE` if target in range, else `IDLE`), damage (`HIT`), death (`DEAD`) |
+| **HIT** | `FOLLOW`, `CHASE`, `IDLE`, `DEAD` | Stun timer expired (`FOLLOW` if ally, `CHASE` if hostile target nearby, else `IDLE`), fatal damage (`DEAD`) |
+| **DEAD** | *(None - Terminal)* | Queues free after death animation completes |
+
+### Invariants & Safety Net Caps
+- **Frame-Driven HitBox**: Active only during frames 4 to 7 (0-based inclusive) driven by `AnimatedSprite2D.frame_changed`.
+- **Exit Cleanup**: `hit_box.set_active(false)` is guaranteed upon exiting `ATTACK` or transitioning to `HIT`/`DEAD`.
+- **Hiring & Teams**: When hired via `interactable`, toggles `HitBox.team` and `HurtBox.team` to `Team.PLAYER`, disables player collision layer to allow walking through player, and targets group `"enemy"`.
+- **Void Recovery**: Registered in `KillZone`; when falling into void as an ally, teleports back to player position without counting as a player death or losing health.
+- **FSM Safety Caps**:
+  - `max_hit_time: float = 0.6s`: Recovers from HIT if stun disrupted.
+  - `max_attack_time: float = 1.2s`: Forces attack hitbox off and returns to locomotion if animation drops.
+  - `max_jump_time: float = 1.5s`: Resets vertical lock if landing fails.
+  - `max_grapple_time: float = 2.0s`: Forces grapple detachment if anchor cannot be reached.
+
+---
+
+## 9. FlyingEye FSM Overview (Melee & Shooter Variants)
+
+Defined in [`Scripts/FlyingEye.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/FlyingEye.gd).
+
+### Variants (`enum Variant`)
+- `Variant.MELEE (0)`: Default sprite coloration. High-speed dash attack on frames 4–7.
+- `Variant.PROJECTILE (1)`: Purple tint shader (`Shaders/purple_tint.gdshader`). Standoff ranged attack firing purple laser projectile (`FlyingEyeProjectile.gd`).
+
+### States (`enum State`)
+- `IDLE`: Airborne hover with sinusoidal vertical bobbing (`sin(time * 3.0) * 12.0`).
+- `WANDER`: Flying between aerial wander waypoints; clamped below camera ceiling.
+- `DETECT`: Alert pause upon sighting player with front or rear raycasts.
+- `CHASE`: Pursuing target in 2D space. Melee closes to melee range; Shooter maintains 90–140 px standoff distance.
+- `ATTACK`: Melee variant executes forward dash strike; Shooter variant triggers muzzle flash and spawns laser projectile.
+- `HIT`: Stunned by incoming damage; knocks back and flashes white.
+- `DEAD`: Fatal damage state; disables colliders and frees node after death animation.
+
+### Allowed Transitions Table (FlyingEye)
+| Current State | Permitted Next States | Trigger / Condition |
+| :--- | :--- | :--- |
+| **IDLE** | `WANDER`, `DETECT`, `CHASE`, `HIT`, `DEAD` | Idle timer timeout (`WANDER`), player detected by raycasts (`DETECT`), damage (`HIT`), death (`DEAD`) |
+| **WANDER** | `IDLE`, `DETECT`, `CHASE`, `HIT`, `DEAD` | Wander timer timeout (`IDLE`), player detected (`DETECT`), damage (`HIT`), death (`DEAD`) |
+| **DETECT** | `CHASE`, `IDLE`, `HIT`, `DEAD` | Detect duration finished (`CHASE`), target lost (`IDLE`), damage (`HIT`), death (`DEAD`) |
+| **CHASE** | `ATTACK`, `IDLE`, `HIT`, `DEAD` | Within attack/firing range (`ATTACK`), target lost or dead (`IDLE`), damage (`HIT`), death (`DEAD`) |
+| **ATTACK** | `CHASE`, `IDLE`, `HIT`, `DEAD` | Attack animation finished (`CHASE` if target near, else `IDLE`), damage (`HIT`), death (`DEAD`) |
+| **HIT** | `CHASE`, `IDLE`, `DEAD` | Stun timer expired (`CHASE` if target near, else `IDLE`), fatal damage (`DEAD`) |
+| **DEAD** | *(None - Terminal)* | Queues free after death animation completes |
+
+### Invariants & Safety Net Caps
+- **Camera Boundary Lock**: FlyingEye checks active camera bounds each frame and clamps `position.y >= camera_top + margin` so it never escapes upward out of player sight.
+- **Melee HitBox**: Active strictly during frames 4 to 7 of `"Attack"` animation. `hit_box.set_active(false)` on exit.
+- **Projectile Spawning**: Shooter variant spawns projectile at `Muzzle` on frame 4 of `"Attack"` animation, oriented directly toward target position.
+- **FSM Safety Caps**:
+  - `max_hit_time: float = 0.6s`: Recovers from HIT if stun disrupted.
+  - `max_attack_time: float = 1.4s`: Restores fly locomotion if attack animation stalls.
+  - `max_detect_time: float = 1.0s`: Forces chase if alert pose hangs.
+

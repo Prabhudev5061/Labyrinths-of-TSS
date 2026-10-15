@@ -257,3 +257,132 @@ Below is the filled-out specification representing the implemented **Mushroom** 
 - **Heal Orbs**: heal_amount = 10, orb_count = 5 via CombatEffects.spawn_heal_orbs
 - **Group**: ["enemy"]
 ```
+
+---
+
+## Completed Example 3: Goblin Companion & Enemy Duality
+
+Below is the filled-out specification representing the implemented **Goblin** companion/enemy:
+
+```markdown
+### 1. Identity
+- **Enemy Name**: Goblin
+- **Scene File Path**: Scenes/Goblin.tscn
+- **Script File Path**: Scripts/Goblin.gd
+- **Base Node Type**: CharacterBody2D
+- **Node Structure**:
+    Goblin (CharacterBody2D)
+    ├── AnimatedSprite2D
+    ├── CollisionShape2D (Vector2(0, 7.5), size 16x31)
+    ├── HitBox (Area2D, pos Vector2(18, 6), size 32x34, team ENEMY/PLAYER)
+    ├── HurtBox (Area2D, pos Vector2(0, 7.5), size 18x31, team ENEMY/PLAYER)
+    ├── FrontRay (RayCast2D, pos Vector2(0, 5), target (220, 0))
+    ├── BackRay (RayCast2D, pos Vector2(0, 5), target (-90, 0))
+    ├── LedgeRay (RayCast2D, pos Vector2(14, 20), target (0, 18))
+    ├── ObstacleRayLow (RayCast2D, pos Vector2(0, 16), target (24, 0))
+    ├── ObstacleRayHigh (RayCast2D, pos Vector2(0, 2), target (24, 0))
+    ├── GrappleRay (RayCast2D, pos Vector2(0, -6), target (100, -100))
+    ├── Interactable (Area2D, collision_layer 16, collision_mask 0)
+    └── GrappleLine (Line2D, width 2.0, color #5a8f47)
+- **Base Script / Class**: Extends CharacterBody2D, class_name Goblin
+
+### 2. Animations & SpriteFrames
+- **SpriteFrames Resource Path / Folder**: Assets/Enemies/Goblin/
+- **Available Animations**:
+  - Idle: Loop = Yes, FPS = 8.0 (4 frames: 0-3)
+  - Run: Loop = Yes, FPS = 8.0 (8 frames: 0-7)
+  - Hit: Loop = No, FPS = 8.0 (4 frames: 0-3)
+  - Death: Loop = No, FPS = 8.0 (4 frames: 0-3)
+  - Attack: Loop = No, FPS = 8.0 (8 frames: 0-7)
+  - Attack2: Loop = No, FPS = 8.0 (8 frames: 0-7)
+
+### 3. Core Stats & Tunables
+- **Max Health**: 60
+- **Attack Damage**: 12 (60% of player attack power)
+- **Chase Speed**: 65.0 px/s
+- **Follow Speed**: 95.0 px/s
+- **Wander Speed**: 35.0 px/s
+- **Jump Velocity**: -220.0 px/s
+- **Grapple Pull Speed**: 260.0 px/s
+- **Hire Cost**: 1 Coin
+
+### 4. Duality & Hiring Mechanic
+- **When Unhired**:
+  - If Player has Coins (> 0): Neutral/Interactive. Idle or peaceful wandering. Displays `[E] Hire Goblin (1 Coin)`.
+  - If Player has 0 Coins: Hostile Enemy. Retains full mobility perks (jumps obstacles, grapples across ceiling blocks, chases and attacks player).
+  - Can be hired via `Interactable` area using `KeyInteract` (E). Deducts 1 coin from `GameState.spend_coins(1)`.
+- **When Hired (Ally)**:
+  - Switches `HitBox.team` and `HurtBox.team` to `Team.PLAYER`.
+  - Collision mask clears player layer (layer 2) so ally and player smoothly pass through each other.
+  - Follows player closely; leaps over walls and obstacles using `ObstacleRayLow`/`ObstacleRayHigh`.
+  - Uses `GrappleRay` to detect overhead `grapple_block` nodes and zips across gaps via `GrappleLine`.
+  - Fights hostile enemies in group `"enemy"`.
+  - Void Recovery: If Goblin falls into a `KillZone`, respawns back to safe player position without dying or consuming player lives.
+  - Multi-Ally Support: Player can hire any number of available Goblins in a level.
+
+### 5. Active HitBox Windows
+- **Attack & Attack2**: Frames 4 to 7 (0-based inclusive) driven by `AnimatedSprite2D.frame_changed`.
+- **Hit Frequency**: Strictly 1 hit per swing.
+
+### 6. Combat Effects & Drops
+- **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood
+- **Flash**: CombatEffects.blink_sprite (0.3 s)
+- **Heal on Death**: 0 HP (allies do not drop heal orbs).
+```
+
+---
+
+## Completed Example 4: FlyingEye (Melee & Projectile Shooter Variants)
+
+Below is the filled-out specification representing the implemented **FlyingEye** enemies:
+
+```markdown
+### 1. Identity
+- **Base Scene**: Scenes/FlyingEye.tscn
+- **Melee Variant Scene**: Scenes/FlyingEye_Melee.tscn (`variant = Variant.MELEE = 0`)
+- **Shooter Variant Scene**: Scenes/FlyingEye_Shooter.tscn (`variant = Variant.PROJECTILE = 1`)
+- **Laser Bullet Scene**: Scenes/FlyingEye_projectile.tscn
+- **Script File Paths**: Scripts/FlyingEye.gd, Scripts/FlyingEyeProjectile.gd
+- **Base Node Type**: CharacterBody2D
+- **Node Structure**:
+    FlyingEye (CharacterBody2D)
+    ├── AnimatedSprite2D
+    ├── CollisionShape2D (CircleShape2D, radius 10)
+    ├── HitBox (Area2D, pos Vector2(14, 0), radius 12, team ENEMY)
+    ├── HurtBox (Area2D, radius 10, team ENEMY)
+    ├── FrontRay (RayCast2D, pos Vector2(0, 0), target (220, 0))
+    └── BackRay (RayCast2D, pos Vector2(0, 0), target (-90, 0))
+
+### 2. Visual Differentiation
+- **Melee Variant**: Default sprite palette.
+- **Shooter Variant**: Purple tint shader (`Shaders/purple_tint.gdshader`, `tint_color = #c740fa`, `tint_strength = 0.7`).
+- **Laser Projectile**: Uses matching purple tint shader.
+
+### 3. Aerial Movement & Camera Boundaries
+- Full 2D aerial motion (gravity is 0 in normal flight).
+- Ambient vertical sinusoidal bobbing (`sin(time * 3.0) * 12.0`).
+- Upward wander limit: Restricted from wandering above the camera top edge plus safety margin (`camera.get_screen_center_position().y - viewport_height * 0.5 + 24.0`).
+
+### 4. Core Stats & Tunables
+- **Max Health**: 40 (2 player hits to kill)
+- **Melee Variant**:
+  - Attack Damage: 16 (dash attack on frames 4–7)
+  - Chase Speed: 55.0 px/s
+  - Dash Attack Speed: 140.0 px/s
+  - Attack Range: 36.0 px
+- **Shooter Variant**:
+  - Projectile Damage: 15
+  - Standoff Distance: 90.0 px to 150.0 px
+  - Projectile Speed: 180.0 px/s
+  - Fire Cooldown: 1.8 s
+
+### 5. Active HitBox Windows
+- **Melee Dash Attack**: Frames 4 to 7 (0-based inclusive) driven by `AnimatedSprite2D.frame_changed`.
+- **Laser Projectile**: Active circle collision on Area2D layer 2 (team ENEMY) until impact with target HurtBox or world terrain.
+
+### 6. Combat Effects & Drops
+- **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood
+- **Flash**: CombatEffects.blink_sprite (0.3 s)
+- **Heal on Death**: 5 HP across 5 heal orbs (1 HP each) via `CombatEffects.spawn_heal_orbs`.
+```
+

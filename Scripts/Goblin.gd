@@ -568,7 +568,7 @@ func _process_grapple(delta: float) -> void:
 	var to_target = (_grapple_target_pos - global_position)
 	var dist = to_target.length()
 	
-	if dist < 22.0 or _state_timer > max_grapple_time:
+	if dist < 22.0 or _state_timer > 1.2:
 		# Reached anchor, release with forward/upward boost
 		velocity = Vector2(facing * grapple_release_boost.x, grapple_release_boost.y)
 		change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
