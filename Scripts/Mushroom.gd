@@ -90,6 +90,8 @@ var detect_timer: float = 0.0
 var lose_target_timer: float = 0.0
 var facing: int = 1 # 1 = right, -1 = left
 var player: Node2D = null
+var last_damage_source_team: int = -1
+var last_damage_source: Node = null
 
 
 const EnemyBalanceScript = preload("res://Scripts/enemy_balance.gd")
@@ -685,7 +687,8 @@ func die() -> void:
 	print("Mushroom Died")
 	
 	died.emit(heal_amount, global_position)
-	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
+	if last_damage_source_team == 0 or last_damage_source_team == -1:
+		CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 	
 	if enemysprite:
 		if enemysprite.sprite_frames.has_animation("Death"):

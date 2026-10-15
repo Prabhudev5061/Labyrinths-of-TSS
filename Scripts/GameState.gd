@@ -2,6 +2,7 @@ extends Node
 
 signal coin_collected(collected: int, total: int)
 signal all_coins_collected
+signal wallet_changed(new_amount: int)
 
 enum BuffType { HEALTH, ATTACK, MOVEMENT }
 signal secret_found(buff_type: BuffType)
@@ -38,6 +39,8 @@ func _on_root_child_entered(node: Node) -> void:
 	var level_id: String = node.scene_file_path if node.scene_file_path != "" else String(node.name)
 	if _levels.has(level_id):
 		_levels[level_id]["collected"] = 0
+		_levels[level_id]["wallet"] = 0
+		wallet_changed.emit(0)
 	_all_coins_notified = false
 	
 	# Death count persistence check
@@ -85,11 +88,13 @@ func reset_level(level_id: String = "") -> void:
 	
 	_levels[level_id] = {
 		"collected": 0,
-		"total": total_count
+		"total": total_count,
+		"wallet": 0
 	}
 	_all_coins_notified = false
 	
 	coin_collected.emit(0, total_count)
+	wallet_changed.emit(0)
 
 
 ## Called by a coin when collected.
@@ -100,7 +105,9 @@ func collect_coin(_coin_node: Node, amount: int = 1) -> void:
 	
 	var data = _levels[level_id]
 	data["collected"] += amount
+	data["wallet"] = data.get("wallet", 0) + amount
 	coin_collected.emit(data["collected"], data["total"])
+	wallet_changed.emit(data["wallet"])
 	
 	# LEVEL COMPLETION CHECK:
 	# Here is where you can trigger a level-exit gate, unlock a door, or show a win screen:
@@ -118,6 +125,39 @@ func get_collected(level_id: String = "") -> int:
 	if _levels.has(level_id):
 		return _levels[level_id]["collected"]
 	return 0
+
+
+## Returns the spendable coin wallet amount for the specified level (or current level).
+func get_wallet(level_id: String = "") -> int:
+	if level_id == "":
+		level_id = _get_active_level_id()
+	if _levels.has(level_id):
+		return _levels[level_id].get("wallet", 0)
+	return 0
+
+
+## Adds coins directly to the spendable wallet.
+func add_to_wallet(amount: int, level_id: String = "") -> void:
+	if level_id == "":
+		level_id = _get_active_level_id()
+	if not _levels.has(level_id):
+		reset_level(level_id)
+	_levels[level_id]["wallet"] = _levels[level_id].get("wallet", 0) + amount
+	wallet_changed.emit(_levels[level_id]["wallet"])
+
+
+## Spends coins from the level wallet. Returns true if successful, false if insufficient coins.
+func spend_coins(amount: int, level_id: String = "") -> bool:
+	if level_id == "":
+		level_id = _get_active_level_id()
+	if not _levels.has(level_id):
+		return false
+	var current_wallet: int = _levels[level_id].get("wallet", 0)
+	if current_wallet >= amount:
+		_levels[level_id]["wallet"] = current_wallet - amount
+		wallet_changed.emit(_levels[level_id]["wallet"])
+		return true
+	return false
 
 
 ## Returns the total number of coins in the specified level (or current level).

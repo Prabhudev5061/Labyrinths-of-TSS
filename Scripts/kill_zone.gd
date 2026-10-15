@@ -158,6 +158,9 @@ func _on_body_entered(body: Node2D) -> void:
 			body.take_void_damage()
 		elif body.has_method("restart_level"):
 			body.restart_level()
+	elif body.is_in_group("ally"):
+		if body.has_method("recover_from_void"):
+			body.recover_from_void()
 	elif body.is_in_group("enemy"):
 		# Quietly free enemies that fall into the abyss without playing blood or death effects
 		body.queue_free()

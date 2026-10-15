@@ -3,6 +3,9 @@ extends Area2D
 
 signal hit_landed(target: Node)
 
+enum Team { PLAYER, ENEMY }
+
+@export var team: Team = Team.ENEMY
 @export var damage := 10
 
 var is_active: bool = false
@@ -15,6 +18,9 @@ func _init() -> void:
 func _ready() -> void:
 	area_exited.connect(_on_area_exited)
 	set_active(false)
+	var root_node = owner if owner != null else get_parent()
+	if root_node != null and (root_node.is_in_group("player") or root_node.name == "Player"):
+		team = Team.PLAYER
 
 func set_active(active: bool) -> void:
 	is_active = active

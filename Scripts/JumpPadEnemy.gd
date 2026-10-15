@@ -58,6 +58,8 @@ var is_hit_stunned: bool = false
 var hit_stun_timer: float = 0.0
 var chase: bool = false
 var player: Node2D = null
+var last_damage_source_team: int = -1
+var last_damage_source: Node = null
 
 # Calculated jump pad velocity for player bouncing
 var JumpPadVelocity: float = -424.26
@@ -339,7 +341,8 @@ func die() -> void:
 	print("Enemy Died")
 	
 	died.emit(heal_amount, global_position)
-	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
+	if last_damage_source_team == 0 or last_damage_source_team == -1:
+		CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 	
 	if enemysprite and enemysprite.sprite_frames and enemysprite.sprite_frames.has_animation("Death"):
 		enemysprite.play("Death")

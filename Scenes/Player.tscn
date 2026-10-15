@@ -14,7 +14,7 @@
 [ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="9_megsn"]
 [ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="10_yoq75"]
 [ext_resource type="Script" uid="uid://bf350k6myafuc" path="res://Scripts/grapple_control.gd" id="11_ksbbd"]
-[ext_resource type="Script" path="res://Scripts/player_camera.gd" id="12_camera"]
+[ext_resource type="Script" uid="uid://cgg08f6quam8v" path="res://Scripts/player_camera.gd" id="12_camera"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(11, 34)
@@ -303,6 +303,41 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_teras")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8p516")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fvoow")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v5fqo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yf17c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_awd2i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o2sks")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3rw25")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u4y2r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tbv6f")
+}],
+"loop": 0,
+"name": &"Death",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_roll0")
 }, {
 "duration": 1.0,
@@ -340,41 +375,6 @@ animations = [{
 }],
 "loop": 0,
 "name": &"Dodge",
-"speed": 18.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_teras")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_8p516")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_fvoow")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_v5fqo")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_yf17c")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_awd2i")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_o2sks")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_3rw25")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_u4y2r")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tbv6f")
-}],
-"loop": 0,
-"name": &"Death",
 "speed": 12.0
 }, {
 "frames": [{
@@ -511,12 +511,15 @@ shape = SubResource("RectangleShape2D_vu3c0")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1992189606]
 position = Vector2(2, -2)
 sprite_frames = SubResource("SpriteFrames_nk8u2")
-animation = &"Hit"
+animation = &"Dodge"
 autoplay = "Idle"
+frame = 11
+frame_progress = 1.0
 
 [node name="HitBox" type="Area2D" parent="." unique_id=214301121]
 position = Vector2(2, -2)
 script = ExtResource("9_megsn")
+team = 0
 damage = 20
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
@@ -526,6 +529,7 @@ shape = SubResource("RectangleShape2D_nk8u2")
 
 [node name="HurtBox" type="Area2D" parent="." unique_id=1919821528]
 script = ExtResource("10_yoq75")
+team = 0
 metadata/_custom_type_script = "uid://d4jp3yj7lhnyi"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtBox" unique_id=1063962658]

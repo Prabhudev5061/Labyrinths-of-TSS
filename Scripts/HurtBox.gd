@@ -3,12 +3,19 @@ extends Area2D
 
 signal hit_received(damage: int, hit_position: Vector2, hit_direction: Vector2)
 
+enum Team { PLAYER, ENEMY }
+
+@export var team: Team = Team.ENEMY
+
 func _init() -> void:
 	collision_layer = 0
 	collision_mask = 2
 	
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
+	var root_node = owner if owner != null else get_parent()
+	if root_node != null and (root_node.is_in_group("player") or root_node.name == "Player"):
+		team = Team.PLAYER
 
 func set_active(active: bool) -> void:
 	set_deferred("monitoring", active)
@@ -34,13 +41,17 @@ func _on_area_entered(hitbox: HitBox) -> void:
 	if attacker == target:
 		return
 	
-	# Prevent friendly fire between enemies / same team
-	if attacker != null and _is_same_team(attacker, target):
+	# Prevent friendly fire between entities on the same team
+	if hitbox.team == team:
 		return
 	
 	# Prevent duplicate hits within the same attack swing
 	if hitbox.has_method("can_damage") and not hitbox.can_damage(target):
 		return
+	
+	# Record damage source metadata on target
+	target.set("last_damage_source_team", hitbox.team)
+	target.set("last_damage_source", attacker)
 	
 	# Calculate hit position and direction away from attacker
 	var attacker_pos = attacker.global_position if attacker != null else hitbox.global_position
@@ -59,8 +70,3 @@ func _on_area_entered(hitbox: HitBox) -> void:
 		hit_received.emit(hitbox.damage, hit_pos, hit_dir)
 		if hitbox.has_method("register_hit"):
 			hitbox.register_hit(target)
-
-func _is_same_team(attacker: Node, target: Node) -> bool:
-	var attacker_is_player = attacker.name == "Player"
-	var target_is_player = target.name == "Player"
-	return attacker_is_player == target_is_player
