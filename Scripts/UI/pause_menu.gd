@@ -84,8 +84,7 @@ func pause_game() -> void:
 	if ui_animations_enabled:
 		_animate_pause_open()
 	else:
-		if dimmer: dimmer.modulate.a = 1.0
-		if menu_bg: menu_bg.scale = Vector2.ONE
+		_force_final_pause_state()
 	
 	if resume_button:
 		resume_button.call_deferred("grab_focus")
@@ -106,17 +105,31 @@ func _animate_pause_open() -> void:
 		_pause_tween.tween_property(menu_bg, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	
 	if button_container:
+		button_container.modulate.a = 0.0
+		_pause_tween.tween_property(button_container, "modulate:a", 1.0, 0.2)
+		
 		var btns = button_container.get_children()
 		for i in range(btns.size()):
 			var btn = btns[i]
 			if btn is Control:
-				var target_y = btn.position.y
-				btn.position.y = target_y + 10.0
 				btn.modulate.a = 0.0
 				var b_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-				b_tween.tween_interval(0.06 + i * 0.04)
-				b_tween.tween_property(btn, "position:y", target_y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				b_tween.parallel().tween_property(btn, "modulate:a", 1.0, 0.15)
+				b_tween.tween_interval(0.05 + i * 0.04)
+				b_tween.tween_property(btn, "modulate:a", 1.0, 0.15)
+	
+	# Failsafe after 1.5s
+	get_tree().create_timer(1.5).timeout.connect(_force_final_pause_state)
+
+
+func _force_final_pause_state() -> void:
+	if dimmer: dimmer.modulate.a = 1.0
+	if menu_bg: menu_bg.scale = Vector2.ONE
+	if button_container:
+		button_container.modulate.a = 1.0
+		for btn in button_container.get_children():
+			if btn is Control:
+				btn.modulate.a = 1.0
+				btn.visible = true
 
 
 func resume_game() -> void:

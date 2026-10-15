@@ -28,24 +28,6 @@ color = Color(0, 0, 0, 0.501961)
 [node name="MenuBackground" parent="." instance=ExtResource("3_bg")]
 layout_mode = 1
 
-[node name="TitleLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -70.0
-offset_top = 22.0
-offset_right = 70.0
-offset_bottom = 50.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
-theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 18
-text = "Paused"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="ButtonContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
@@ -53,13 +35,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -80.0
-offset_top = -22.0
-offset_right = 80.0
-offset_bottom = 86.0
+offset_left = -70.0
+offset_top = -48.0
+offset_right = 70.0
+offset_bottom = 48.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 
 [node name="ResumeButton" parent="ButtonContainer" instance=ExtResource("4_btn")]
 unique_name_in_owner = true
