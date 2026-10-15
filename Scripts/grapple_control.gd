@@ -246,7 +246,7 @@ func find_valid_target() -> Node2D:
 		elif node.get_parent() is GrappleBlock:
 			target_candidate = node.get_parent() as Node2D
 		elif node.name == "GrappleBlock" or (node.get_parent() and node.get_parent().name == "GrappleBlock"):
-			target_candidate = node if node.name == "GrappleBlock" else node.get_parent() as Node2D
+			target_candidate = (node as Node2D) if node.name == "GrappleBlock" else (node.get_parent() as Node2D)
 		elif node.is_in_group("enemy") or (node.get_parent() and node.get_parent().is_in_group("enemy")):
 			if node is CharacterBody2D:
 				target_candidate = node as Node2D

@@ -35,7 +35,7 @@ func _on_root_child_entered(node: Node) -> void:
 	if node.owner != null:
 		return
 	
-	var level_id: String = node.scene_file_path if node.scene_file_path != "" else node.name
+	var level_id: String = node.scene_file_path if node.scene_file_path != "" else String(node.name)
 	if _levels.has(level_id):
 		_levels[level_id]["collected"] = 0
 	_all_coins_notified = false
@@ -216,7 +216,7 @@ func compute_stars(level_id: String = "") -> Dictionary:
 func _get_active_level_id() -> String:
 	var current = get_tree().current_scene
 	if current != null:
-		var path = current.scene_file_path if current.scene_file_path != "" else current.name
+		var path: String = current.scene_file_path if current.scene_file_path != "" else String(current.name)
 		if path != "":
 			return path
 	if _current_level_path != "":
