@@ -22,12 +22,16 @@ var _star_tween: Tween
 var _title_tween: Tween
 var _count_tween: Tween
 var _pulse_tween: Tween
+var _orig_title_y: float = 46.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	add_to_group("level_complete")
+	
+	if title_label:
+		_orig_title_y = title_label.position.y
 	
 	if star_texture == null and ResourceLoader.exists("res://Assets/UI/star_icon.png"):
 		star_texture = load("res://Assets/UI/star_icon.png")
@@ -38,6 +42,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_kill_all_tweens()
+	_force_final_visual_state()
 	if is_inside_tree() and get_tree():
 		get_tree().paused = false
 
@@ -96,8 +101,31 @@ func show_results(secrets_stars: int, coin_stars: int, one_shot_stars: int) -> v
 					if c is Control:
 						c.scale = Vector2.ONE
 	
+	var failsafe_timer = get_tree().create_timer(1.5, true, false, true)
+	failsafe_timer.timeout.connect(func():
+		_force_final_visual_state()
+	)
+	
 	if next_level_button:
 		next_level_button.call_deferred("grab_focus")
+
+
+func _force_final_visual_state() -> void:
+	if title_label:
+		title_label.position.y = _orig_title_y
+		title_label.modulate.a = 1.0
+	if columns_container:
+		for col in columns_container.get_children():
+			if col is Control:
+				col.modulate.a = 1.0
+	for container in [secrets_stars_container, coins_stars_container, one_shot_stars_container]:
+		if container:
+			for star in container.get_children():
+				if star is Control:
+					star.scale = Vector2.ONE
+	_set_coins_text_final()
+	if next_level_button:
+		next_level_button.modulate.a = 1.0
 
 
 func _setup_star_row(container: HBoxContainer, filled_count: int) -> void:
@@ -110,11 +138,11 @@ func _setup_star_row(container: HBoxContainer, filled_count: int) -> void:
 	for i in range(max_stars):
 		var star = TextureRect.new()
 		star.texture = star_texture
-		star.custom_minimum_size = Vector2(16, 16)
+		star.custom_minimum_size = Vector2(12, 12)
 		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		star.pivot_offset = Vector2(8, 8)
+		star.pivot_offset = Vector2(6, 6)
 		
 		var is_filled = (i < filled_count)
 		star.modulate = COLOR_FILLED if is_filled else COLOR_EMPTY
@@ -126,11 +154,10 @@ func _setup_star_row(container: HBoxContainer, filled_count: int) -> void:
 func _animate_sequence(secrets_stars: int, coin_stars: int, one_shot_stars: int) -> void:
 	# 1. Title drops in with bounce
 	if title_label:
-		var orig_y = 22.0
 		title_label.position.y = -30.0
 		title_label.modulate.a = 0.0
 		_title_tween = create_tween().set_parallel(true).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		_title_tween.tween_property(title_label, "position:y", orig_y, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_title_tween.tween_property(title_label, "position:y", _orig_title_y, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		_title_tween.tween_property(title_label, "modulate:a", 1.0, 0.2)
 	
 	# 2. Columns appear one after another
