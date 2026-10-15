@@ -75,6 +75,9 @@ func collect() -> void:
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 	
+	# Confetti sparkle particle burst parented to the level
+	CombatEffects.spawn_pickup_burst(self, global_position)
+	
 	# Notify GameState autoload
 	var gs = get_node_or_null("/root/GameState")
 	if gs != null and gs.has_method("collect_coin"):

@@ -2,6 +2,7 @@ class_name CombatEffects
 extends RefCounted
 
 const BLOOD_SCENE = preload("res://Scenes/Blood.tscn")
+const PICKUP_BURST_SCENE = preload("res://Scenes/PickupBurst.tscn")
 const FLASH_SHADER = preload("res://Shaders/hit_flash.gdshader")
 
 ## Spawns the enhanced Blood particle effect at the hit position oriented away from the attacker.
@@ -25,6 +26,42 @@ static func spawn_blood(tree: SceneTree, hit_position: Vector2, hit_direction: V
 			blood.rotation = hit_direction.angle()
 		blood.restart()
 		blood.emitting = true
+
+
+## Spawns a reusable confetti / sparkle burst at the given position, parented to the level.
+## Example usage for coins or other collectables:
+##   CombatEffects.spawn_pickup_burst(self, global_position)
+##   CombatEffects.spawn_pickup_burst(self, global_position, Color.CYAN, Color.WHITE)
+static func spawn_pickup_burst(caller: Node, spawn_position: Vector2, color_a: Color = Color(1.0, 0.85, 0.2, 1.0), color_b: Color = Color(1.0, 1.0, 0.75, 1.0)) -> CPUParticles2D:
+	if caller == null or not is_instance_valid(caller):
+		return null
+	var tree: SceneTree = null
+	if caller.is_inside_tree():
+		tree = caller.get_tree()
+	else:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return null
+	var parent: Node = tree.current_scene
+	if parent == null:
+		parent = caller.get_parent()
+	if parent == null:
+		parent = tree.root
+	if parent == null:
+		return null
+	
+	var burst = PICKUP_BURST_SCENE.instantiate() as CPUParticles2D
+	if burst == null:
+		return null
+	
+	parent.add_child(burst)
+	if burst.has_method("setup"):
+		burst.setup(spawn_position, color_a, color_b)
+	else:
+		burst.global_position = spawn_position
+		burst.restart()
+		burst.emitting = true
+	return burst
 
 
 ## Causes the given sprite to blink with a clear white flash (pulsing 3 times over duration).
