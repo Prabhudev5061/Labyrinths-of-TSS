@@ -9,7 +9,7 @@ extends Node2D
 @export var grapple_control_force: float = 650.0     # Tangential swing acceleration from A / D
 @export var grapple_tangent_damping: float = 0.5     # Subtle air resistance along swing arc
 @export var grapple_max_speed: float = 650.0         # Safety maximum velocity cap
-@export var max_reach: float = 220.0                 # Maximum reach to anchor block
+@export var max_reach: float = 140.0                 # Maximum reach to anchor block (approx. 1.4x jump reach)
 @export var min_rope_length: float = 20.0            # Minimum rope clamp distance
 
 @onready var player: CharacterBody2D = get_parent()
