@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 signal died(is_void: bool)
+signal health_changed(current_health: int, max_health: int)
 
 #region Player Variables
 #Nodes
@@ -31,7 +32,7 @@ var facing = -1
 var IsAttacking = false
 
 #Health Variables
-var MaxHealth = 100
+@export var MaxHealth: int = 100
 var Health = 100
 var IsDead = false
 var SpawnPosition = Vector2.ZERO
@@ -66,6 +67,7 @@ var KeyAttack = false
 
 func _ready():
 	add_to_group("player")
+	Health = MaxHealth
 	# Save player's starting position
 	SpawnPosition = global_position
 	
@@ -312,6 +314,7 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	
 	Health -= damage
 	print("Player Health: ", Health)
+	health_changed.emit(Health, MaxHealth)
 	
 	# Blood particle splatter
 	CombatEffects.spawn_blood(get_tree(), hit_pos, hit_dir, damage)
@@ -327,6 +330,7 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	
 	if Health <= 0:
 		Health = 0
+		health_changed.emit(Health, MaxHealth)
 		die()
 		return
 	
@@ -347,6 +351,15 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 		Sprite.play("Hit")
 	elif Sprite.sprite_frames.has_animation("hit"):
 		Sprite.play("hit")
+
+
+## Restores player health up to MaxHealth and emits health_changed.
+func heal(amount: int) -> void:
+	if IsDead:
+		return
+	Health = mini(MaxHealth, Health + amount)
+	print("Player Healed by ", amount, " -> Health: ", Health, " / ", MaxHealth)
+	health_changed.emit(Health, MaxHealth)
 
 
 func die(is_void: bool = false):
@@ -375,6 +388,10 @@ func die(is_void: bool = false):
 		(Sprite.material as ShaderMaterial).set_shader_parameter("flash_modifier", 0.0)
 	
 	died.emit(is_void)
+	
+	# Clean up any active heal orbs in flight
+	if is_inside_tree():
+		get_tree().call_group("heal_orbs", "queue_free")
 	
 	if is_void:
 		# Void death: short delay, no long death animation

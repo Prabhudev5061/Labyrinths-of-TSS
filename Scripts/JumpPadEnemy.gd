@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
+signal died(heal_amount: int, death_position: Vector2)
 
 @onready var enemysprite = $AnimatedSprite2D
 @onready var enemycollison = $CollisionShape2D
@@ -18,7 +19,11 @@ var JumpPadHeight = 100.0
 @onready var JumpPadVelocity = -sqrt(2.0 * Gravity * JumpPadHeight)
 
 # Health
-const MaxHealth = 30
+@export_group("Combat & Healing")
+@export var MaxHealth: int = 30
+@export var heal_amount: int = 10
+@export var orb_count: int = 5
+@export var custom_heal_per_orb: int = 0
 var Health = MaxHealth
 var IsDead = false
 
@@ -226,6 +231,10 @@ func die():
 	if stomp_detector:
 		stomp_detector.set_deferred("monitoring", false)
 		stomp_detector.set_deferred("monitorable", false)
+
+	# Emit died signal and spawn heal orbs flying toward player
+	died.emit(heal_amount, global_position)
+	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 
 	# Play Death animation
 	enemysprite.play("Death")

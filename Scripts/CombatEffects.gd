@@ -3,6 +3,7 @@ extends RefCounted
 
 const BLOOD_SCENE = preload("res://Scenes/Blood.tscn")
 const PICKUP_BURST_SCENE = preload("res://Scenes/PickupBurst.tscn")
+const HEAL_ORB_SCENE = preload("res://Scenes/HealOrb.tscn")
 const FLASH_SHADER = preload("res://Shaders/hit_flash.gdshader")
 
 ## Spawns the enhanced Blood particle effect at the hit position oriented away from the attacker.
@@ -62,6 +63,56 @@ static func spawn_pickup_burst(caller: Node, spawn_position: Vector2, color_a: C
 		burst.restart()
 		burst.emitting = true
 	return burst
+
+
+## Spawns a cluster of homing blood heal orbs that fly to the player and restore health on arrival.
+## Example usage in an enemy's death handler:
+##   CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count)
+static func spawn_heal_orbs(caller: Node, from_position: Vector2, target: Node2D = null, total_heal: int = 10, orb_count: int = 5, heal_per_orb_override: int = 0) -> Array[Node]:
+	var spawned: Array[Node] = []
+	if caller == null or not is_instance_valid(caller):
+		return spawned
+	
+	var tree: SceneTree = null
+	if caller.is_inside_tree():
+		tree = caller.get_tree()
+	else:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return spawned
+	
+	# Resolve player target if not explicitly passed
+	if target == null or not is_instance_valid(target):
+		target = tree.get_first_node_in_group("player") as Node2D
+	
+	# If player is dead or missing, do not spawn heal orbs
+	if target == null or not is_instance_valid(target) or target.get("IsDead") == true:
+		return spawned
+	
+	var parent: Node = tree.current_scene
+	if parent == null:
+		parent = caller.get_parent()
+	if parent == null:
+		parent = tree.root
+	if parent == null:
+		return spawned
+	
+	var count = maxi(1, orb_count)
+	var heal_per_orb = heal_per_orb_override if heal_per_orb_override > 0 else maxi(1, int(round(float(total_heal) / float(count))))
+	
+	for i in range(count):
+		var orb = HEAL_ORB_SCENE.instantiate() as Node2D
+		if orb == null:
+			continue
+		parent.add_child(orb)
+		if orb.has_method("setup"):
+			var spread_angle = (float(i) / float(count)) * TAU
+			orb.setup(from_position, target, heal_per_orb, Vector2.from_angle(spread_angle))
+		else:
+			orb.global_position = from_position
+		spawned.append(orb)
+	
+	return spawned
 
 
 ## Causes the given sprite to blink with a clear white flash (pulsing 3 times over duration).

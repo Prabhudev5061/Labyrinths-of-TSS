@@ -2,6 +2,7 @@ class_name Skeleton
 extends CharacterBody2D
 
 signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
+signal died(heal_amount: int, death_position: Vector2)
 
 @onready var enemysprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -31,6 +32,9 @@ signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 @export var max_health: int = 40
 @export var health: int = 40
 @export var attack_damage: int = 15
+@export var heal_amount: int = 10
+@export var orb_count: int = 5
+@export var custom_heal_per_orb: int = 0
 
 # Attack Active Frame Windows (0-based inclusive: start, end)
 @export_group("Attack Active Frames")
@@ -409,6 +413,10 @@ func die() -> void:
 		hurt_box.set_active(false)
 	if collision_shape:
 		collision_shape.set_deferred("disabled", true)
+	
+	# Emit died signal and spawn heal orbs flying toward player
+	died.emit(heal_amount, global_position)
+	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 	
 	if enemysprite:
 		if enemysprite.sprite_frames.has_animation("Death"):
