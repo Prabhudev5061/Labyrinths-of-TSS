@@ -1,0 +1,119 @@
+# Finite State Machine (FSM) Documentation
+
+## 1. Player FSM Overview
+
+The Player character uses an explicit, guarded finite state machine defined in [`Scripts/player.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/player.gd).
+
+### States (`enum State`)
+- `IDLE`: Grounded rest state with zero horizontal input velocity.
+- `RUN`: Grounded horizontal locomotion driven by `KeyLeft` / `KeyRight`.
+- `JUMP`: Airborne upward movement initiating from jump press, coyote window, jump buffer, or grapple boost.
+- `FALL`: Airborne downward movement under gravity.
+- `ATTACK`: Grounded or airborne melee weapon attack (`Attack1` or `Attack2`).
+- `HIT`: Stunned state reacting to incoming damage with knockback impulse.
+- `DODGE`: Grounded roll with invincible window (i-frames).
+- `GRAPPLE`: Pendulum swing physics constrained to an anchored `GrappleBlock` or enemy target.
+- `DEAD`: Terminal state stopping all movement and input upon zero health or void damage.
+
+---
+
+## 2. Allowed Transitions Table
+
+| Current State | Permitted Next States | Trigger / Condition |
+| :--- | :--- | :--- |
+| **IDLE** | `RUN`, `JUMP`, `FALL`, `ATTACK`, `DODGE`, `GRAPPLE`, `HIT`, `DEAD` | Horizontal input (`RUN`), jump input (`JUMP`), walking off edge (`FALL`), attack input (`ATTACK`), down key grounded (`DODGE`), grapple key anchor (`GRAPPLE`), damage received (`HIT`), health <= 0 or void (`DEAD`) |
+| **RUN** | `IDLE`, `JUMP`, `FALL`, `ATTACK`, `DODGE`, `GRAPPLE`, `HIT`, `DEAD` | Zero input (`IDLE`), jump input (`JUMP`), falling off edge (`FALL`), attack input (`ATTACK`), dodge input (`DODGE`), grapple key anchor (`GRAPPLE`), damage received (`HIT`), health <= 0 or void (`DEAD`) |
+| **JUMP** | `FALL`, `IDLE`, `RUN`, `ATTACK`, `GRAPPLE`, `HIT`, `DEAD` | `velocity.y >= 0` (`FALL`), landing on ceiling/floor (`IDLE`/`RUN`), attack input (`ATTACK`), grapple anchor (`GRAPPLE`), damage received (`HIT`), void/fatal (`DEAD`) |
+| **FALL** | `IDLE`, `RUN`, `JUMP`, `ATTACK`, `GRAPPLE`, `HIT`, `DEAD` | Floor landing (`IDLE` or `RUN`), coyote/buffered jump (`JUMP`), attack input (`ATTACK`), grapple anchor (`GRAPPLE`), damage received (`HIT`), void/fatal (`DEAD`) |
+| **ATTACK** | `IDLE`, `RUN`, `FALL`, `HIT`, `DEAD` | Attack animation completion or safety timeout via `_recover_to_locomotion()`; interrupted by damage (`HIT`) or death (`DEAD`) |
+| **HIT** | `IDLE`, `RUN`, `FALL`, `DEAD` | Stun timer expiration (`hit_stun_timer <= 0.0`) or safety cap (`max_hit_time`) via `_recover_to_locomotion()`; fatal damage (`DEAD`) |
+| **DODGE** | `IDLE`, `RUN`, `FALL`, `HIT`, `DEAD` | Dodge duration expiration or safety cap (`max_dodge_time`) via `_recover_to_locomotion()`; damage outside i-frames (`HIT`); death (`DEAD`) |
+| **GRAPPLE** | `IDLE`, `RUN`, `FALL`, `JUMP`, `HIT`, `DEAD` | Grapple release via `_recover_to_locomotion()`, jump off rope (`JUMP`), damage interruption (`HIT`), death (`DEAD`) |
+| **DEAD** | *(None - Terminal)* | Scene reload on timeout or death animation finish |
+
+---
+
+## 3. Player FSM State Diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    
+    IDLE --> RUN : move input
+    RUN --> IDLE : no input
+    
+    IDLE --> JUMP : jump input
+    RUN --> JUMP : jump input
+    JUMP --> FALL : velocity.y >= 0
+    FALL --> IDLE : land (moveDirection == 0)
+    FALL --> RUN : land (moveDirection != 0)
+    
+    IDLE --> ATTACK : attack input
+    RUN --> ATTACK : attack input
+    JUMP --> ATTACK : attack input
+    FALL --> ATTACK : attack input
+    ATTACK --> IDLE : anim finished (on floor)
+    ATTACK --> RUN : anim finished (on floor, moving)
+    ATTACK --> FALL : anim finished (in air)
+    
+    IDLE --> DODGE : down input (grounded)
+    RUN --> DODGE : down input (grounded)
+    DODGE --> IDLE : timer expired (moveDirection == 0)
+    DODGE --> RUN : timer expired (moveDirection != 0)
+    DODGE --> FALL : timer expired (in air)
+    
+    IDLE --> GRAPPLE : grapple attached
+    RUN --> GRAPPLE : grapple attached
+    JUMP --> GRAPPLE : grapple attached
+    FALL --> GRAPPLE : grapple attached
+    GRAPPLE --> JUMP : jump off rope
+    GRAPPLE --> IDLE : release (grounded)
+    GRAPPLE --> FALL : release (airborne)
+    
+    IDLE --> HIT : take_damage()
+    RUN --> HIT : take_damage()
+    JUMP --> HIT : take_damage()
+    FALL --> HIT : take_damage()
+    ATTACK --> HIT : take_damage()
+    DODGE --> HIT : take_damage() [outside i-frames]
+    GRAPPLE --> HIT : take_damage()
+    
+    HIT --> IDLE : stun expired (on floor)
+    HIT --> FALL : stun expired (in air)
+    
+    IDLE --> DEAD : Health <= 0 / Void
+    RUN --> DEAD : Health <= 0 / Void
+    JUMP --> DEAD : Health <= 0 / Void
+    FALL --> DEAD : Health <= 0 / Void
+    ATTACK --> DEAD : Health <= 0 / Void
+    DODGE --> DEAD : Health <= 0 / Void
+    GRAPPLE --> DEAD : Health <= 0 / Void
+    HIT --> DEAD : Health <= 0 / Void
+```
+
+---
+
+## 4. State Invariants: What Each State Sets & Clears
+
+| State | Entry Actions (`_enter_state`) | Exit Actions (`_exit_state`) |
+| :--- | :--- | :--- |
+| **IDLE** | Plays `"Idle"` animation. Resets `jump = 0` on floor. | Clears horizontal zero clamp. |
+| **RUN** | Plays `"Run"` animation. | None. |
+| **JUMP** | Plays `"Jump"` animation. Applies `JumpVelocity`. Increments `jump`. | None. |
+| **FALL** | Plays `"Fall"` animation. | None. |
+| **ATTACK** | Sets `IsAttacking = true`. Randomly plays `"Attack1"` or `"Attack2"`. | Sets `IsAttacking = false`. Disables attack `hit_box.set_active(false)`. |
+| **HIT** | Sets `is_hit_stunned = true`, `hit_stun_timer = hit_stun_duration`, `is_invincible = true`, `invincibility_timer = invincibility_duration`. Disables `hit_box`. Plays `"Hit"`. | Clears `is_hit_stunned = false`, `hit_stun_timer = 0.0`. |
+| **DODGE** | Sets `is_dodging = true`, `dodge_timer = dodge_duration`. Plays `"Dodge"`. Computes dodge direction from input. | Calls `_exit_dodge()`: clears `is_dodging = false`, `is_dodge_invincible = false`, sets `dodge_cooldown_timer = dodge_cooldown`. |
+| **GRAPPLE** | Sets `is_grappling = true`. Plays `"Grapple"` animation. | Sets `is_grappling = false`. Calls `grapple_control.retract()`. |
+| **DEAD** | Sets `IsDead = true`, `velocity = Vector2.ZERO`. Disables `hit_box`, `hurt_box`. Plays `"Death"`. Frees active heal orbs. | None (terminal). |
+
+---
+
+## 5. Safety Net Caps
+
+To prevent any character state from ever becoming permanently locked due to missing animation signals, collision anomalies, or frame drops, the following exported safety maximum durations are enforced in `_check_safety_caps()`:
+
+- `max_hit_time: float = 0.6s`: If the player remains in `HIT` longer than 0.6s (normal stun is 0.25s), logs a warning and forces `_recover_to_locomotion()`.
+- `max_attack_time: float = 1.0s`: If the attack animation does not signal finish within 1.0s, forces attack hitbox off and executes `_recover_to_locomotion()`.
+- `max_dodge_time: float = 1.0s`: If dodge exceeds 1.0s (normal duration is ~0.67s), clears dodge flags and executes `_recover_to_locomotion()`.
+- `max_grapple_time: float = 8.0s`: Generous failsafe releasing the grapple if continuously attached for 8.0 seconds.

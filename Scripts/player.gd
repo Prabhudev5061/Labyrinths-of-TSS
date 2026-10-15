@@ -82,6 +82,18 @@ var is_dodging: bool = false
 var is_dodge_invincible: bool = false
 
 #Finite State Machine
+@export_group("FSM Safety Caps")
+## Maximum allowed duration in HIT state before forcing recovery.
+@export var max_hit_time: float = 0.6
+## Maximum allowed duration in ATTACK state before forcing recovery.
+@export var max_attack_time: float = 1.0
+## Maximum allowed duration in DODGE state before forcing recovery.
+@export var max_dodge_time: float = 1.0
+## Maximum allowed duration in GRAPPLE state before forcing release.
+@export var max_grapple_time: float = 8.0
+
+var _state_timer: float = 0.0
+
 @export_group("Debug")
 ## If true, prints player state transitions to output.
 @export var debug_state: bool = false
@@ -114,6 +126,8 @@ func _ready():
 	
 	# Disable attack hitbox at the beginning
 	hit_box.set_active(false)
+	
+	_setup_debug_ui()
 
 
 func _physics_process(delta: float) -> void:
@@ -135,6 +149,9 @@ func _physics_process(delta: float) -> void:
 	if dodge_cooldown_timer > 0.0:
 		dodge_cooldown_timer -= delta
 	
+	_state_timer += delta
+	_check_safety_caps()
+	
 	# Stunned state ignores inputs and handles knockback deceleration
 	if is_hit_stunned or current_state == State.HIT:
 		KeyUp = false
@@ -153,12 +170,16 @@ func _physics_process(delta: float) -> void:
 			hit_box.set_active(false)
 		move_and_slide()
 		
+		if _debug_label:
+			_debug_label.text = "%s\nstun:%.2f" % [get_state_name(current_state), hit_stun_timer]
+		
 		if hit_stun_timer <= 0.0:
-			if is_on_floor():
-				change_state(State.IDLE)
-			else:
-				change_state(State.FALL)
+			is_hit_stunned = false
+			_recover_to_locomotion()
 		return
+	
+	if _debug_label:
+		_debug_label.text = "%s" % [get_state_name(current_state)]
 	
 	# Update coyote timer
 	if is_on_floor():
@@ -198,7 +219,21 @@ func _physics_process(delta: float) -> void:
 
 var _is_changing_state: bool = false
 
-func change_state(new_state: State) -> void:
+var _debug_label: Label = null
+
+func _setup_debug_ui() -> void:
+	if not debug_state:
+		return
+	_debug_label = Label.new()
+	_debug_label.name = "FSMDebugLabel"
+	_debug_label.add_theme_font_size_override("font_size", 8)
+	_debug_label.add_theme_color_override("font_color", Color.YELLOW)
+	_debug_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_debug_label.add_theme_constant_override("outline_size", 2)
+	_debug_label.position = Vector2(-24, -36)
+	add_child(_debug_label)
+
+func change_state(new_state: State, reason: String = "") -> void:
 	if _is_changing_state:
 		return
 	if new_state == current_state:
@@ -208,12 +243,14 @@ func change_state(new_state: State) -> void:
 	if current_state == State.DEAD:
 		return
 	
-	# HIT cannot be interrupted except by DEAD
-	if current_state == State.HIT and new_state != State.DEAD:
+	# HIT cannot be interrupted while actively stunned, except by DEAD
+	if current_state == State.HIT and is_hit_stunned and hit_stun_timer > 0.0 and new_state != State.DEAD:
+		if debug_state:
+			print("[Player FSM BLOCKED] Cannot interrupt active HIT stun to %s (reason: %s)" % [get_state_name(new_state), reason])
 		return
 	
-	# DODGE cannot be interrupted except by DEAD, IDLE, RUN, FALL
-	if current_state == State.DODGE and new_state not in [State.DEAD, State.IDLE, State.RUN, State.FALL]:
+	# DODGE cannot be interrupted except by DEAD, IDLE, RUN, FALL, or HIT (outside i-frames)
+	if current_state == State.DODGE and new_state not in [State.DEAD, State.IDLE, State.RUN, State.FALL, State.HIT]:
 		return
 	
 	_is_changing_state = true
@@ -222,12 +259,49 @@ func change_state(new_state: State) -> void:
 	
 	previous_state = old_state
 	current_state = new_state
+	_state_timer = 0.0
 	
 	_enter_state(current_state)
 	_is_changing_state = false
 	
 	if debug_state:
-		print("[Player FSM] ", get_state_name(old_state), " -> ", get_state_name(current_state))
+		var timestamp = Time.get_ticks_msec() / 1000.0
+		var r_str = (" (" + reason + ")") if reason != "" else ""
+		print("[Player FSM %.3fs] %s -> %s%s" % [timestamp, get_state_name(old_state), get_state_name(current_state), r_str])
+
+
+## Single consistent entry point deciding next locomotion state after Hit, Attack, Dodge, or Grapple.
+func _recover_to_locomotion() -> void:
+	if is_on_floor():
+		change_state(State.RUN if moveDirection != 0 else State.IDLE, "recover_ground")
+	else:
+		change_state(State.FALL, "recover_air")
+
+
+func _check_safety_caps() -> void:
+	match current_state:
+		State.HIT:
+			if _state_timer > max_hit_time:
+				push_warning("[Player FSM Safety] Hit state exceeded max duration (%.2fs). Forcing recovery." % max_hit_time)
+				is_hit_stunned = false
+				hit_stun_timer = 0.0
+				_recover_to_locomotion()
+		State.ATTACK:
+			if _state_timer > max_attack_time:
+				push_warning("[Player FSM Safety] Attack state exceeded max duration (%.2fs). Forcing recovery." % max_attack_time)
+				IsAttacking = false
+				if hit_box:
+					hit_box.set_active(false)
+				_recover_to_locomotion()
+		State.DODGE:
+			if _state_timer > max_dodge_time:
+				push_warning("[Player FSM Safety] Dodge state exceeded max duration (%.2fs). Forcing recovery." % max_dodge_time)
+				_exit_dodge()
+				_recover_to_locomotion()
+		State.GRAPPLE:
+			if _state_timer > max_grapple_time:
+				push_warning("[Player FSM Safety] Grapple state exceeded max duration (%.2fs). Forcing release." % max_grapple_time)
+				release_grapple()
 
 
 func get_state_name(s: State) -> String:
@@ -399,10 +473,7 @@ func _update_dodge(delta: float) -> void:
 	
 	# Check dodge completion
 	if dodge_timer <= 0.0:
-		if is_on_floor():
-			change_state(State.RUN if moveDirection != 0 else State.IDLE)
-		else:
-			change_state(State.FALL)
+		_recover_to_locomotion()
 
 
 func _exit_dodge() -> void:
@@ -448,10 +519,7 @@ func release_grapple() -> void:
 	if grapple_control and grapple_control.has_method("retract"):
 		grapple_control.retract()
 	if current_state == State.GRAPPLE:
-		if is_on_floor():
-			change_state(State.IDLE)
-		else:
-			change_state(State.FALL if velocity.y >= 0 else State.JUMP)
+		_recover_to_locomotion()
 	_is_releasing_grapple = false
 
 
@@ -715,17 +783,11 @@ func on_animation_finished():
 		if hit_box:
 			hit_box.set_active(false)
 		if current_state == State.ATTACK:
-			if is_on_floor():
-				change_state(State.RUN if moveDirection != 0 else State.IDLE)
-			else:
-				change_state(State.FALL)
+			_recover_to_locomotion()
 	
 	elif Sprite.animation == "Dodge":
 		if current_state == State.DODGE:
-			if is_on_floor():
-				change_state(State.RUN if moveDirection != 0 else State.IDLE)
-			else:
-				change_state(State.FALL)
+			_recover_to_locomotion()
 	
 	elif Sprite.animation == "Death":
 		restart_level()
