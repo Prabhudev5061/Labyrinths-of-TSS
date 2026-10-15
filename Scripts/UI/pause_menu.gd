@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends Control
 
+@export var ui_animations_enabled: bool = true
 @export var quit_to_main_menu: bool = true
 @export_file("*.tscn") var main_menu_scene: String = "res://Scenes/UI/MainMenu.tscn"
 @export_file("*.tscn") var options_menu_scene: String = "res://Scenes/UI/OptionsMenu.tscn"
@@ -8,8 +9,13 @@ extends Control
 @onready var resume_button: Button = %ResumeButton
 @onready var options_button: Button = %OptionsButton
 @onready var quit_button: Button = %QuitButton
+@onready var dimmer: ColorRect = $Dimmer
+@onready var menu_bg: Control = $MenuBackground
+@onready var button_container: VBoxContainer = $ButtonContainer
 
 var _options_overlay: Control = null
+var _pause_tween: Tween
+var _is_closing: bool = false
 
 
 func _ready() -> void:
@@ -22,6 +28,11 @@ func _ready() -> void:
 		options_button.pressed.connect(_on_options_pressed)
 	if quit_button:
 		quit_button.pressed.connect(_on_quit_pressed)
+
+
+func _exit_tree() -> void:
+	if _pause_tween and _pause_tween.is_valid():
+		_pause_tween.kill()
 
 
 func _input(event: InputEvent) -> void:
@@ -43,12 +54,10 @@ func _input(event: InputEvent) -> void:
 
 
 func can_pause() -> bool:
-	# 1. Do not allow pause if LevelComplete screen is active
 	var level_complete = get_tree().get_first_node_in_group("level_complete")
 	if level_complete != null and level_complete.visible:
 		return false
 	
-	# 2. Do not allow pause if player is dead or level is restarting
 	var player = get_tree().get_first_node_in_group("player")
 	if player != null:
 		if player.get("IsDead") == true or player.get("_is_restarting") == true:
@@ -70,15 +79,65 @@ func toggle_pause() -> void:
 func pause_game() -> void:
 	get_tree().paused = true
 	visible = true
+	_is_closing = false
+	
+	if ui_animations_enabled:
+		_animate_pause_open()
+	else:
+		if dimmer: dimmer.modulate.a = 1.0
+		if menu_bg: menu_bg.scale = Vector2.ONE
+	
 	if resume_button:
 		resume_button.call_deferred("grab_focus")
 
 
+func _animate_pause_open() -> void:
+	if _pause_tween and _pause_tween.is_valid():
+		_pause_tween.kill()
+	
+	_pause_tween = create_tween().set_parallel(true).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	if dimmer:
+		dimmer.modulate.a = 0.0
+		_pause_tween.tween_property(dimmer, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
+	
+	if menu_bg:
+		menu_bg.pivot_offset = menu_bg.size / 2.0
+		menu_bg.scale = Vector2(0.92, 0.92)
+		_pause_tween.tween_property(menu_bg, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	if button_container:
+		var btns = button_container.get_children()
+		for i in range(btns.size()):
+			var btn = btns[i]
+			if btn is Control:
+				var target_y = btn.position.y
+				btn.position.y = target_y + 10.0
+				btn.modulate.a = 0.0
+				var b_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+				b_tween.tween_interval(0.06 + i * 0.04)
+				b_tween.tween_property(btn, "position:y", target_y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				b_tween.parallel().tween_property(btn, "modulate:a", 1.0, 0.15)
+
+
 func resume_game() -> void:
+	if _is_closing:
+		return
 	if _options_overlay != null and is_instance_valid(_options_overlay):
 		_options_overlay.queue_free()
 		_options_overlay = null
-		
+	
+	if ui_animations_enabled and visible and is_inside_tree():
+		_is_closing = true
+		if _pause_tween and _pause_tween.is_valid():
+			_pause_tween.kill()
+		_pause_tween = create_tween().set_parallel(true).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		if dimmer:
+			_pause_tween.tween_property(dimmer, "modulate:a", 0.0, 0.12)
+		if menu_bg:
+			_pause_tween.tween_property(menu_bg, "scale", Vector2(0.94, 0.94), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await _pause_tween.finished
+		_is_closing = false
+	
 	get_tree().paused = false
 	visible = false
 
@@ -96,29 +155,20 @@ func _on_options_pressed() -> void:
 			add_child(_options_overlay)
 			if _options_overlay.has_signal("closed"):
 				_options_overlay.connect("closed", _on_options_closed)
-			return
 
 
 func _on_options_closed() -> void:
 	if _options_overlay != null and is_instance_valid(_options_overlay):
 		_options_overlay.queue_free()
 		_options_overlay = null
-	if options_button and visible:
-		options_button.call_deferred("grab_focus")
+	if options_button:
+		options_button.grab_focus()
 
 
 func _on_quit_pressed() -> void:
-	# Ensure tree is unpaused and time scale is normal before exiting
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	
 	if quit_to_main_menu and main_menu_scene != "":
-		get_tree().call_deferred("change_scene_to_file", main_menu_scene)
+		get_tree().change_scene_to_file(main_menu_scene)
 	else:
 		get_tree().quit()
-
-
-func _exit_tree() -> void:
-	# Guarantee game never remains paused when unloading/changing scenes
-	if get_tree():
-		get_tree().paused = false

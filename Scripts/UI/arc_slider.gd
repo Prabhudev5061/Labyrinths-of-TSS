@@ -16,6 +16,10 @@ signal drag_ended(value_changed: bool)
 		queue_redraw()
 
 @export var step: float = 0.05
+@export var ui_animations_enabled: bool = true
+
+var _display_value: float = 1.0
+var _display_tween: Tween
 
 @export var value: float = 1.0:
 	set(val):
@@ -24,7 +28,18 @@ signal drag_ended(value_changed: bool)
 			clamped = snappedf(clamped, step)
 		if not is_equal_approx(value, clamped):
 			value = clamped
-			queue_redraw()
+			if ui_animations_enabled and not is_dragging and is_inside_tree():
+				if _display_tween and _display_tween.is_valid():
+					_display_tween.kill()
+				_display_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				_display_tween.tween_property(self, "_display_value", value, 0.14)
+				_display_tween.tween_callback(queue_redraw)
+				_display_tween.set_loops(1)
+				var step_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+				step_tween.tween_method(func(_v): queue_redraw(), 0.0, 1.0, 0.14)
+			else:
+				_display_value = value
+				queue_redraw()
 			value_changed.emit(value)
 
 @export_group("Arc Geometry")
@@ -201,7 +216,7 @@ func _set_value_from_pos(pos: Vector2, center: Vector2) -> void:
 
 func _get_knob_pos(center: Vector2) -> Vector2:
 	var range_span = max_value - min_value
-	var t = (value - min_value) / range_span if range_span > 0.0 else 0.0
+	var t = (_display_value - min_value) / range_span if range_span > 0.0 else 0.0
 	var deg = lerp(start_angle_deg, end_angle_deg, t)
 	var rad = deg_to_rad(deg)
 	return center + Vector2(cos(rad), sin(rad)) * radius
@@ -230,7 +245,7 @@ func _draw() -> void:
 	
 	# 2. Lighter filled arc up to current value
 	var range_span = max_value - min_value
-	var current_t = (value - min_value) / range_span if range_span > 0.0 else 0.0
+	var current_t = (_display_value - min_value) / range_span if range_span > 0.0 else 0.0
 	
 	if current_t > 0.01:
 		var fill_segments = max(1, int(round(segments * current_t)))
