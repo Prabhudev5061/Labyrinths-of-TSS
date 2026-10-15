@@ -169,13 +169,17 @@ func _apply_gravity(delta: float) -> void:
 func _find_player() -> void:
 	if player != null and is_instance_valid(player):
 		return
-	var p = get_tree().get_first_node_in_group("player")
-	if p and p is Node2D:
-		player = p as Node2D
-		return
-	p = get_tree().root.find_child("Player", true, false)
-	if p and p is Node2D:
-		player = p as Node2D
+	if is_inside_tree():
+		var tree = get_tree()
+		if tree:
+			var p = tree.get_first_node_in_group("player")
+			if p and p is Node2D:
+				player = p as Node2D
+				return
+	if is_inside_tree() and get_tree() != null:
+		var p = get_tree().root.find_child("Player", true, false)
+		if p and p is Node2D:
+			player = p as Node2D
 
 
 func _is_player_collider(collider: Object) -> bool:

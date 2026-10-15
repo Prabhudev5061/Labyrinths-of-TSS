@@ -1,251 +1,303 @@
+class_name JumpPadEnemy
 extends CharacterBody2D
 
 signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 signal died(heal_amount: int, death_position: Vector2)
 
-@onready var enemysprite = $AnimatedSprite2D
-@onready var enemycollison = $CollisionShape2D
-@onready var detectioncollison = $PlayerDetection/CollisionShape2D
-@onready var player = get_node_or_null("../../../Player/Player")
-@onready var hit_box = $HitBox
-@onready var hurt_box = $HurtBox
+enum State { IDLE, ATTACK, HIT, DEAD }
 
-var Gravity = 900
-var chase = false
+@onready var enemysprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var enemycollison: CollisionShape2D = $CollisionShape2D
+@onready var detectioncollison: CollisionShape2D = $PlayerDetection/CollisionShape2D
+@onready var hit_box: HitBox = $HitBox
+@onready var hurt_box: HurtBox = $HurtBox
+@onready var stomp_detector: Area2D = get_node_or_null("StompDetector")
 
-const Velocity = 75
-const JumpVelocity = -200
-var JumpPadHeight = 100.0
-@onready var JumpPadVelocity = -sqrt(2.0 * Gravity * JumpPadHeight)
+# Physics & Movement
+@export_group("Movement & Physics")
+@export var bounce_speed: float = 75.0
+@export var jump_velocity: float = -200.0
+@export var gravity: float = 900.0
+@export var jump_pad_height: float = 100.0
 
-# Health
+# Health & Combat
 @export_group("Combat & Healing")
 @export var MaxHealth: int = 30
 @export var heal_amount: int = 10
 @export var orb_count: int = 5
 @export var custom_heal_per_orb: int = 0
-var Health = MaxHealth
-var IsDead = false
 
-# Hit Reaction & Feedback Variables
+# Hit Reaction & Feedback
 @export_group("Hit Reaction & Feedback")
 @export var hit_stun_duration: float = 0.25
 @export var knockback_force: float = 140.0
 @export var blink_duration: float = 0.3
 
+# Stomp Behavior
 @export_group("Jump Pad / Stomp Behavior")
 ## If true, stomping or landing on this enemy from above kills the player instantly.
 ## If false, restores the old jump-pad bounce.
 @export var stomp_kills_player: bool = true
 
-@onready var stomp_detector: Area2D = get_node_or_null("StompDetector")
-
+# State Machine & Runtime Variables
+var current_state: State = State.IDLE
+var Health: int = 30
+var IsDead: bool = false
 var is_hit_stunned: bool = false
 var hit_stun_timer: float = 0.0
+var chase: bool = false
+var player: Node2D = null
+
+# Calculated jump pad velocity for player bouncing
+var JumpPadVelocity: float = -424.26
 
 
-func _ready():
+func _ready() -> void:
 	add_to_group("enemy")
 	if get_parent():
 		get_parent().add_to_group("enemy")
-
-	# Enemy HitBox starts disabled
-	hit_box.set_active(false)
-
-	# Detect when animations finish
-	enemysprite.animation_finished.connect(_on_animation_finished)
-
-
-func _physics_process(delta):
-	# Stop all logic after death
-	if IsDead:
-		return
-
-	# If stunned by hit, pause chase/attack and recover
-	if is_hit_stunned:
-		hit_stun_timer -= delta
-		if hit_stun_timer <= 0.0:
-			is_hit_stunned = false
-		
-		_enemy_Gravity(delta)
-		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+	
+	Health = MaxHealth
+	JumpPadVelocity = -sqrt(2.0 * gravity * jump_pad_height)
+	
+	if hit_box:
 		hit_box.set_active(false)
-		move_and_slide()
+	
+	if enemysprite:
+		if not enemysprite.animation_finished.is_connected(_on_animation_finished):
+			enemysprite.animation_finished.connect(_on_animation_finished)
+	
+	_find_player()
+	change_state(State.IDLE)
+
+
+func _physics_process(delta: float) -> void:
+	if IsDead or current_state == State.DEAD:
 		return
-
-	_enemy_Gravity(delta)
-	EnemyChase()
-	hitbox_control()
-
+	
+	_apply_gravity(delta)
+	_find_player()
+	_update_state(current_state, delta)
 	move_and_slide()
 
 
-# ============================================================
-# GRAVITY
-# ============================================================
-
-func _enemy_Gravity(delta):
+func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
-		velocity.y += Gravity * delta
+		velocity.y += gravity * delta
+
+
+func _find_player() -> void:
+	if player != null and is_instance_valid(player):
+		return
+	if is_inside_tree():
+		var tree = get_tree()
+		if tree:
+			var p = tree.get_first_node_in_group("player")
+			if p and p is Node2D:
+				player = p as Node2D
+				return
+	player = get_node_or_null("../../../Player/Player")
 
 
 # ============================================================
-# PLAYER DETECTION
+# STATE MACHINE TRANSITIONS & UPDATE
 # ============================================================
 
-func _on_player_detection_body_entered(body: Node2D):
-	if body.name == "Player":
+func change_state(new_state: State) -> void:
+	if IsDead and new_state != State.DEAD:
+		return
+	
+	# Exit current state
+	match current_state:
+		State.ATTACK:
+			if hit_box:
+				hit_box.set_active(false)
+		State.HIT:
+			is_hit_stunned = false
+	
+	current_state = new_state
+	
+	# Enter new state
+	match current_state:
+		State.IDLE:
+			velocity.x = 0.0
+			if hit_box:
+				hit_box.set_active(false)
+			if enemysprite and is_on_floor():
+				enemysprite.play("Idle")
+		
+		State.ATTACK:
+			if hit_box:
+				hit_box.set_active(true)
+			if enemysprite:
+				enemysprite.play("Jump")
+		
+		State.HIT:
+			is_hit_stunned = true
+			hit_stun_timer = hit_stun_duration
+			if hit_box:
+				hit_box.set_active(false)
+		
+		State.DEAD:
+			IsDead = true
+			is_hit_stunned = false
+			velocity = Vector2.ZERO
+			if hit_box:
+				hit_box.set_active(false)
+			if hurt_box:
+				hurt_box.set_active(false)
+			if enemycollison:
+				enemycollison.set_deferred("disabled", true)
+			if detectioncollison:
+				detectioncollison.set_deferred("disabled", true)
+			if stomp_detector:
+				stomp_detector.set_deferred("monitoring", false)
+				stomp_detector.set_deferred("monitorable", false)
+			if enemysprite:
+				enemysprite.play("Death")
+
+
+func _update_state(state: State, delta: float) -> void:
+	match state:
+		State.IDLE:
+			velocity.x = 0.0
+			if is_on_floor():
+				velocity.y = 0.0
+				if enemysprite and enemysprite.animation != "Idle":
+					enemysprite.play("Idle")
+			else:
+				if enemysprite and enemysprite.animation != "Jump":
+					enemysprite.play("Jump")
+			if chase:
+				change_state(State.ATTACK)
+		
+		State.ATTACK:
+			if not chase:
+				if is_on_floor() and velocity.y >= 0.0:
+					change_state(State.IDLE)
+					return
+			
+			if is_on_floor():
+				if player != null and is_instance_valid(player) and player.get("IsDead") != true:
+					var p_x = player.global_position.x
+					if p_x > global_position.x + 2.0:
+						velocity.x = bounce_speed
+						velocity.y = jump_velocity
+						if enemysprite:
+							enemysprite.play("Jump")
+					elif p_x < global_position.x - 2.0:
+						velocity.x = -bounce_speed
+						velocity.y = jump_velocity
+						if enemysprite:
+							enemysprite.play("Jump")
+					else:
+						velocity.x = 0.0
+						velocity.y = jump_velocity
+						if enemysprite:
+							enemysprite.play("Jump")
+				else:
+					velocity.x = 0.0
+					if is_on_floor() and velocity.y >= 0.0:
+						change_state(State.IDLE)
+						return
+			else:
+				if enemysprite and enemysprite.animation != "Jump":
+					enemysprite.play("Jump")
+			
+			if hit_box:
+				hit_box.set_active(true)
+		
+		State.HIT:
+			hit_stun_timer -= delta
+			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+			if hit_box:
+				hit_box.set_active(false)
+			if hit_stun_timer <= 0.0:
+				if chase and player != null and is_instance_valid(player) and player.get("IsDead") != true:
+					change_state(State.ATTACK)
+				else:
+					change_state(State.IDLE)
+		
+		State.DEAD:
+			pass
+
+
+# ============================================================
+# PLAYER DETECTION SIGNALS
+# ============================================================
+
+func _on_player_detection_body_entered(body: Node2D) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	if body.is_in_group("player") or body.name == "Player":
 		chase = true
+		if player == null and body is Node2D:
+			player = body
+		if current_state == State.IDLE:
+			change_state(State.ATTACK)
 
 
-func _on_player_detection_body_exited(body: Node2D):
-	if body.name == "Player":
+func _on_player_detection_body_exited(body: Node2D) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	if body.is_in_group("player") or body.name == "Player":
 		chase = false
 
 
 # ============================================================
-# ENEMY CHASE
+# HEALTH / DAMAGE / DEATH
 # ============================================================
 
-func EnemyChase():
-	if chase == true and player != null:
-		if is_on_floor():
-			if player.global_position.x > global_position.x:
-				velocity.x = Velocity
-				velocity.y = JumpVelocity
-				enemysprite.play("Jump")
-
-			elif player.global_position.x < global_position.x:
-				velocity.x = -Velocity
-				velocity.y = JumpVelocity
-				enemysprite.play("Jump")
-			else:
-				velocity.x = 0
-		else:
-			enemysprite.play("Jump")
-
-	else:
-		velocity.x = 0
-		if is_on_floor() and velocity.y >= 0:
-			velocity.y = 0
-			enemysprite.play("Idle")
-		else:
-			enemysprite.play("Jump")
-
-
-# ============================================================
-# ENEMY HITBOX
-# ============================================================
-
-func hitbox_control():
-	if IsDead:
-		hit_box.set_active(false)
+func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO) -> void:
+	if IsDead or current_state == State.DEAD:
 		return
-
-	# Enemy currently has no attack animation.
-	# HitBox is active while chasing.
-	if chase:
-		hit_box.set_active(true)
-	else:
-		hit_box.set_active(false)
-
-
-# ============================================================
-# HEALTH / DAMAGE
-# ============================================================
-
-func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO):
-	if IsDead:
-		return
-
+	
 	var hit_pos = hit_position if hit_position != Vector2.INF else global_position
 	var hit_dir = hit_direction
 	if hit_dir == Vector2.ZERO:
-		if player != null:
+		if player != null and is_instance_valid(player):
 			hit_dir = (global_position - player.global_position).normalized()
 		else:
 			hit_dir = Vector2.RIGHT
-
-	print("Enemy hit for ", damage, " damage")
-
-	Health -= damage
-
-	print("Enemy Health: ", Health, "/", MaxHealth)
-
-	# Centralized blood particle splatter and sprite flash
-	CombatEffects.spawn_blood(get_tree(), hit_pos, hit_dir, damage)
-	CombatEffects.blink_sprite(enemysprite, blink_duration)
-
+	
+	Health = maxi(0, Health - damage)
+	print("Enemy hit for ", damage, " damage. Health: ", Health, "/", MaxHealth)
+	
+	if is_inside_tree():
+		var tree = get_tree()
+		if tree:
+			CombatEffects.spawn_blood(tree, hit_pos, hit_dir, damage)
+	if enemysprite:
+		CombatEffects.blink_sprite(enemysprite, blink_duration)
+	
 	damaged.emit(damage, hit_pos, hit_dir)
-
+	
 	if Health <= 0:
-		Health = 0
 		die()
 		return
-
-	# Physical stagger (knockback + brief stun interrupting current behavior)
-	is_hit_stunned = true
-	hit_stun_timer = hit_stun_duration
-	hit_box.set_active(false)
-
+	
+	change_state(State.HIT)
+	
 	var kb_x = hit_dir.x
 	if absf(kb_x) < 0.1:
-		kb_x = 1.0 if (player != null and player.global_position.x < global_position.x) else -1.0
+		kb_x = 1.0 if (player != null and is_instance_valid(player) and player.global_position.x < global_position.x) else -1.0
 	velocity = Vector2(signf(kb_x) * knockback_force, minf(-80.0, hit_dir.y * knockback_force))
 
 
-# ============================================================
-# DEATH
-# ============================================================
-
-func die():
-	if IsDead:
+func die() -> void:
+	if IsDead or current_state == State.DEAD:
 		return
-
-	IsDead = true
-	is_hit_stunned = false
-	hit_stun_timer = 0.0
-
+	
+	change_state(State.DEAD)
+	
 	print("Enemy Died")
-
-	# Stop movement
-	velocity = Vector2.ZERO
-
-	# Stop chasing
-	chase = false
-
-	# Disable enemy HitBox
-	hit_box.set_active(false)
-
-	# Disable enemy HurtBox
-	if hurt_box:
-		hurt_box.set_active(false)
-
-	# Disable PlayerDetection
-	detectioncollison.set_deferred("disabled", true)
-
-	# Disable enemy collision
-	enemycollison.set_deferred("disabled", true)
-
-	# Disable StompDetector
-	if stomp_detector:
-		stomp_detector.set_deferred("monitoring", false)
-		stomp_detector.set_deferred("monitorable", false)
-
-	# Emit died signal and spawn heal orbs flying toward player
+	
 	died.emit(heal_amount, global_position)
 	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 
-	# Play Death animation
-	enemysprite.play("Death")
-
-
-# ============================================================
-# STOMP DETECTION
-# ============================================================
 
 func _on_stomp_detector_body_entered(body: Node2D) -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	if body == null or not is_instance_valid(body):
 		return
@@ -279,13 +331,9 @@ func _on_stomp_detector_body_entered(body: Node2D) -> void:
 			p.velocity.y = JumpPadVelocity
 
 
-# ============================================================
-# ANIMATION FINISHED
-# ============================================================
-
-func _on_animation_finished():
+func _on_animation_finished() -> void:
+	if not enemysprite:
+		return
 	if enemysprite.animation == "Death":
 		print("Death animation finished")
-
-		# Remove enemy from scene
 		queue_free()
