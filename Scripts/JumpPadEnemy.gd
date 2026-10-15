@@ -28,6 +28,13 @@ var IsDead = false
 @export var knockback_force: float = 140.0
 @export var blink_duration: float = 0.3
 
+@export_group("Jump Pad / Stomp Behavior")
+## If true, stomping or landing on this enemy from above kills the player instantly.
+## If false, restores the old jump-pad bounce.
+@export var stomp_kills_player: bool = true
+
+@onready var stomp_detector: Area2D = get_node_or_null("StompDetector")
+
 var is_hit_stunned: bool = false
 var hit_stun_timer: float = 0.0
 
@@ -215,8 +222,52 @@ func die():
 	# Disable enemy collision
 	enemycollison.set_deferred("disabled", true)
 
+	# Disable StompDetector
+	if stomp_detector:
+		stomp_detector.set_deferred("monitoring", false)
+		stomp_detector.set_deferred("monitorable", false)
+
 	# Play Death animation
 	enemysprite.play("Death")
+
+
+# ============================================================
+# STOMP DETECTION
+# ============================================================
+
+func _on_stomp_detector_body_entered(body: Node2D) -> void:
+	if IsDead:
+		return
+	if body == null or not is_instance_valid(body):
+		return
+	if not body.is_in_group("player"):
+		return
+	
+	var p = body as CharacterBody2D
+	if p == null:
+		return
+	if p.get("IsDead") == true:
+		return
+	
+	# Only falling / downward velocity counts as landing from above
+	if p.velocity.y < 0.0:
+		return
+	
+	# Verify player's position is above the enemy center region
+	if p.global_position.y > global_position.y:
+		return
+	
+	if stomp_kills_player:
+		if p.has_method("die_instantly"):
+			p.die_instantly()
+		elif p.has_method("die"):
+			p.die()
+	else:
+		# Old jump pad bounce behavior
+		if "JumpPadVelocity" in p:
+			p.velocity.y = p.JumpPadVelocity
+		else:
+			p.velocity.y = JumpPadVelocity
 
 
 # ============================================================

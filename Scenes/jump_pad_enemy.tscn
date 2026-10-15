@@ -85,6 +85,9 @@ size = Vector2(16, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mfv6u"]
 size = Vector2(22, 22)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stomp"]
+size = Vector2(14, 4)
+
 [node name="JumpPadEnemy" type="Node2D" unique_id=1036347954]
 
 [node name="JumpPadEnemy" type="CharacterBody2D" parent="." unique_id=229003587]
@@ -118,5 +121,14 @@ metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/HitBox" unique_id=422727462]
 shape = SubResource("RectangleShape2D_mfv6u")
 
+[node name="StompDetector" type="Area2D" parent="JumpPadEnemy" unique_id=1849201948]
+position = Vector2(0, -8)
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpPadEnemy/StompDetector" unique_id=1948271049]
+shape = SubResource("RectangleShape2D_stomp")
+
 [connection signal="body_entered" from="JumpPadEnemy/PlayerDetection" to="JumpPadEnemy" method="_on_player_detection_body_entered"]
 [connection signal="body_exited" from="JumpPadEnemy/PlayerDetection" to="JumpPadEnemy" method="_on_player_detection_body_exited"]
+[connection signal="body_entered" from="JumpPadEnemy/StompDetector" to="JumpPadEnemy" method="_on_stomp_detector_body_entered"]

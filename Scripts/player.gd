@@ -394,6 +394,13 @@ func take_void_damage() -> void:
 	die(true)
 
 
+## Instantly kills the player (e.g. when landing on a lethal enemy). Bypasses invincibility and health.
+func die_instantly() -> void:
+	if IsDead:
+		return
+	die(false)
+
+
 var _is_restarting: bool = false
 
 
