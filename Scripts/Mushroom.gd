@@ -61,6 +61,14 @@ enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
 @export var knockback_force: float = 130.0
 @export var blink_duration: float = 0.3
 
+# FSM Safety Caps
+@export_group("FSM Safety Caps")
+@export var max_hit_time: float = 0.6
+@export var max_attack_time: float = 1.2
+@export var max_detect_time: float = 1.0
+
+var _state_timer: float = 0.0
+
 # Runtime State
 var current_state: State = State.IDLE
 var IsDead: bool = false
@@ -157,6 +165,9 @@ func _physics_process(delta: float) -> void:
 	
 	_apply_gravity(delta)
 	
+	_state_timer += delta
+	_check_safety_caps()
+	
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer -= delta
 	
@@ -228,6 +239,8 @@ func _is_ledge_ahead() -> bool:
 func change_state(new_state: State) -> void:
 	if IsDead and new_state != State.DEAD:
 		return
+	if new_state == current_state:
+		return
 	
 	# State exit logic
 	match current_state:
@@ -238,8 +251,10 @@ func change_state(new_state: State) -> void:
 				hit_box.set_active(false)
 		State.HIT:
 			is_hit_stunned = false
+			hit_stun_timer = 0.0
 	
 	current_state = new_state
+	_state_timer = 0.0
 	
 	# State enter logic
 	match current_state:
@@ -255,11 +270,8 @@ func change_state(new_state: State) -> void:
 			wander_timer = randf_range(wander_time_min, wander_time_max)
 			var dir = 1 if randf() > 0.5 else -1
 			_update_facing(dir)
-			if _is_ledge_ahead() or is_on_wall():
+			if _is_ledge_ahead():
 				_update_facing(-dir)
-				if _is_ledge_ahead() or is_on_wall():
-					change_state(State.IDLE)
-					return
 			velocity.x = facing * wander_speed
 			if enemysprite:
 				enemysprite.speed_scale = wander_speed / chase_speed
@@ -347,6 +359,28 @@ func _process_idle(delta: float) -> void:
 		change_state(State.WANDER)
 
 
+func _check_safety_caps() -> void:
+	match current_state:
+		State.HIT:
+			if _state_timer > max_hit_time:
+				push_warning("[%s FSM Safety] Hit state exceeded max duration (%.2fs). Forcing recovery." % [name, max_hit_time])
+				is_hit_stunned = false
+				hit_stun_timer = 0.0
+				change_state(State.CHASE if (player != null and is_instance_valid(player) and player.get("IsDead") != true) else State.IDLE)
+		State.ATTACK:
+			if _state_timer > max_attack_time:
+				push_warning("[%s FSM Safety] Attack state exceeded max duration (%.2fs). Forcing recovery." % [name, max_attack_time])
+				is_attacking = false
+				_has_hit_current_swing = false
+				if hit_box:
+					hit_box.set_active(false)
+				change_state(State.CHASE if (player != null and is_instance_valid(player) and player.get("IsDead") != true) else State.IDLE)
+		State.DETECT:
+			if _state_timer > max_detect_time:
+				push_warning("[%s FSM Safety] Detect state exceeded max duration (%.2fs). Forcing recovery." % [name, max_detect_time])
+				change_state(State.CHASE if (player != null and is_instance_valid(player) and player.get("IsDead") != true) else State.IDLE)
+
+
 func _process_wander(delta: float) -> void:
 	if _check_ray(front_ray):
 		change_state(State.DETECT)
@@ -358,9 +392,8 @@ func _process_wander(delta: float) -> void:
 	
 	if is_on_wall() or _is_ledge_ahead():
 		_update_facing(-facing)
-		if is_on_wall() or _is_ledge_ahead():
-			change_state(State.IDLE)
-			return
+		change_state(State.IDLE)
+		return
 	
 	velocity.x = facing * wander_speed
 	wander_timer -= delta
@@ -369,14 +402,18 @@ func _process_wander(delta: float) -> void:
 
 
 func _process_detect(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or player.get("IsDead") == true:
+		player = null
+		change_state(State.IDLE)
+		return
+	
 	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
 	
-	if player != null and is_instance_valid(player):
-		var to_p = player.global_position.x - global_position.x
-		if to_p > 5.0 and facing != 1:
-			_update_facing(1)
-		elif to_p < -5.0 and facing != -1:
-			_update_facing(-1)
+	var to_p = player.global_position.x - global_position.x
+	if to_p > 5.0 and facing != 1:
+		_update_facing(1)
+	elif to_p < -5.0 and facing != -1:
+		_update_facing(-1)
 	
 	var see_front = _check_ray(front_ray)
 	var see_back = _check_ray(back_ray)
@@ -593,6 +630,7 @@ func die() -> void:
 	if IsDead or current_state == State.DEAD:
 		return
 	
+	IsDead = true
 	change_state(State.DEAD)
 	
 	print("Mushroom Died")
@@ -604,9 +642,9 @@ func die() -> void:
 		if enemysprite.sprite_frames.has_animation("Death"):
 			enemysprite.play("Death")
 		else:
-			queue_free()
+			call_deferred("queue_free")
 	else:
-		queue_free()
+		call_deferred("queue_free")
 
 
 func _on_animation_finished() -> void:
@@ -615,7 +653,7 @@ func _on_animation_finished() -> void:
 	
 	var anim = enemysprite.animation
 	if anim == "Death":
-		queue_free()
+		call_deferred("queue_free")
 	elif anim == "Hit":
 		if current_state == State.HIT and hit_stun_timer <= 0.0 and not IsDead:
 			if _check_ray(front_ray) or _check_ray(back_ray) or (player != null and lose_target_timer > 0.0):

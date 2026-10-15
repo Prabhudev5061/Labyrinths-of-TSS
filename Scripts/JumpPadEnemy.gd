@@ -39,6 +39,13 @@ enum State { IDLE, ATTACK, HIT, DEAD }
 ## If false, restores the old jump-pad bounce.
 @export var stomp_kills_player: bool = true
 
+# FSM Safety Caps
+@export_group("FSM Safety Caps")
+@export var max_hit_time: float = 0.6
+@export var max_attack_time: float = 3.5
+
+var _state_timer: float = 0.0
+
 # State Machine & Runtime Variables
 var current_state: State = State.IDLE
 var Health: int = 30
@@ -76,9 +83,27 @@ func _physics_process(delta: float) -> void:
 		return
 	
 	_apply_gravity(delta)
+	
+	_state_timer += delta
+	_check_safety_caps()
+	
 	_find_player()
 	_update_state(current_state, delta)
 	move_and_slide()
+
+
+func _check_safety_caps() -> void:
+	match current_state:
+		State.HIT:
+			if _state_timer > max_hit_time:
+				push_warning("[%s FSM Safety] Hit state exceeded max duration (%.2fs). Forcing recovery." % [name, max_hit_time])
+				is_hit_stunned = false
+				hit_stun_timer = 0.0
+				change_state(State.ATTACK if (chase and player != null and is_instance_valid(player) and player.get("IsDead") != true) else State.IDLE)
+		State.ATTACK:
+			if _state_timer > max_attack_time:
+				push_warning("[%s FSM Safety] Attack state exceeded max duration (%.2fs). Forcing recovery." % [name, max_attack_time])
+				change_state(State.IDLE)
 
 
 func _apply_gravity(delta: float) -> void:
@@ -106,6 +131,8 @@ func _find_player() -> void:
 func change_state(new_state: State) -> void:
 	if IsDead and new_state != State.DEAD:
 		return
+	if new_state == current_state:
+		return
 	
 	# Exit current state
 	match current_state:
@@ -114,8 +141,10 @@ func change_state(new_state: State) -> void:
 				hit_box.set_active(false)
 		State.HIT:
 			is_hit_stunned = false
+			hit_stun_timer = 0.0
 	
 	current_state = new_state
+	_state_timer = 0.0
 	
 	# Enter new state
 	match current_state:
@@ -288,12 +317,18 @@ func die() -> void:
 	if IsDead or current_state == State.DEAD:
 		return
 	
+	IsDead = true
 	change_state(State.DEAD)
 	
 	print("Enemy Died")
 	
 	died.emit(heal_amount, global_position)
 	CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
+	
+	if enemysprite and enemysprite.sprite_frames and enemysprite.sprite_frames.has_animation("Death"):
+		enemysprite.play("Death")
+	else:
+		call_deferred("queue_free")
 
 
 func _on_stomp_detector_body_entered(body: Node2D) -> void:
@@ -335,5 +370,4 @@ func _on_animation_finished() -> void:
 	if not enemysprite:
 		return
 	if enemysprite.animation == "Death":
-		print("Death animation finished")
-		queue_free()
+		call_deferred("queue_free")

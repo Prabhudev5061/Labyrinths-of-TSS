@@ -117,3 +117,58 @@ To prevent any character state from ever becoming permanently locked due to miss
 - `max_attack_time: float = 1.0s`: If the attack animation does not signal finish within 1.0s, forces attack hitbox off and executes `_recover_to_locomotion()`.
 - `max_dodge_time: float = 1.0s`: If dodge exceeds 1.0s (normal duration is ~0.67s), clears dodge flags and executes `_recover_to_locomotion()`.
 - `max_grapple_time: float = 8.0s`: Generous failsafe releasing the grapple if continuously attached for 8.0 seconds.
+
+---
+
+## 6. Enemy FSM Overview (Skeleton & Mushroom)
+
+Both `Skeleton.gd` and `Mushroom.gd` share a common state architecture with distinct animations and hit timings.
+
+### States (`enum State`)
+- `IDLE`: Resting in place, waiting for idle duration or player detection.
+- `WANDER`: Patrolling back and forth between walls and ledge drops.
+- `DETECT`: Alert phase on detecting player; plays alert animation before committing to chase.
+- `CHASE`: Moving towards detected player while respecting ledge/wall boundaries.
+- `ATTACK`: Melee attack sequence with frame-accurate hitbox activation.
+- `HIT`: Stunned by incoming damage, plays hit reaction and takes knockback.
+- `DEAD`: Fatal damage state, deactivates collisions and queues removal after death animation.
+
+### Allowed Transitions Table (Skeleton & Mushroom)
+| Current State | Permitted Next States | Trigger / Condition |
+| :--- | :--- | :--- |
+| **IDLE** | `WANDER`, `DETECT`, `CHASE`, `HIT`, `DEAD` | Idle timer timeout (`WANDER`), player in detection zone (`DETECT` or `CHASE`), damage (`HIT`), death (`DEAD`) |
+| **WANDER** | `IDLE`, `DETECT`, `CHASE`, `HIT`, `DEAD` | Wander timer timeout or wall/ledge (`IDLE`), player detected (`DETECT`/`CHASE`), damage (`HIT`), death (`DEAD`) |
+| **DETECT** | `CHASE`, `IDLE`, `HIT`, `DEAD` | Detect animation finished (`CHASE`), player lost/dead (`IDLE`), damage (`HIT`), death (`DEAD`) |
+| **CHASE** | `ATTACK`, `IDLE`, `WANDER`, `HIT`, `DEAD` | In attack range (`ATTACK`), player lost/dead or ledge blocked (`IDLE`), damage (`HIT`), death (`DEAD`) |
+| **ATTACK** | `CHASE`, `IDLE`, `HIT`, `DEAD` | Attack animation finished or safety timeout (`CHASE` if player in range, else `IDLE`), damage (`HIT`), death (`DEAD`) |
+| **HIT** | `CHASE`, `IDLE`, `WANDER`, `DEAD` | Hit stun timer expired (`CHASE` if player near, else `WANDER`/`IDLE`), fatal damage (`DEAD`) |
+| **DEAD** | *(None - Terminal)* | Queues free after death animation completes |
+
+### Enemy State Invariants
+- **Entering ATTACK**: Resets hitbox tracking; ensures hitbox is initially inactive until exact strike frames.
+- **Exiting ATTACK**: Guarantees `hit_box.set_active(false)` regardless of exit reason (interrupted by hit, dead, or animation end).
+- **Entering HIT**: Sets `is_stunned = true`, stun timer (Skeleton 0.25s, Mushroom 0.25s), disables hitbox.
+- **Exiting HIT**: Clears `is_stunned = false`, clears velocity.
+- **Entering DEAD**: Immediately disables `collision_layer = 0`, `collision_mask = 0`, disables hurtbox & hitbox, prevents any further state changes.
+
+### Enemy Safety Net Caps
+- `max_hit_time: float = 0.6s`: Recovers from HIT if stun timer or animation is disrupted.
+- `max_attack_time: float = 1.2s`: Forces attack hitbox off and returns to IDLE/CHASE if animation fails to signal finish.
+- `max_detect_time: float = 1.0s`: Avoids getting stuck in alert pose if animation signal drops.
+
+---
+
+## 7. JumpPadEnemy FSM Overview
+
+Defined in [`Scripts/JumpPadEnemy.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/JumpPadEnemy.gd).
+
+### States (`enum State`)
+- `IDLE`: Resting on ground waiting for player detection or stomp trigger.
+- `ATTACK`: Bouncing/jumping upwards towards player with hitbox enabled.
+- `HIT`: Stunned by damage.
+- `DEAD`: Disabled upon fatal damage.
+
+### Invariants & Safety
+- Stomp detector always triggers player bounce impulse even if enemy is stunned or attacking.
+- `max_attack_time: float = 1.5s`: Ensures JumpPadEnemy never stays stuck in mid-air or attack state.
+- `max_hit_time: float = 0.6s`: Ensures stunned JumpPadEnemy reliably recovers to IDLE.
