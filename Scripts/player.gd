@@ -15,6 +15,7 @@ enum State { IDLE, RUN, JUMP, FALL, ATTACK, HIT, DODGE, GRAPPLE, DEAD }
 @onready var hurt_box = $HurtBox
 @onready var grapple_control = get_node_or_null("GrappleControl")
 @onready var camera = get_node_or_null("Camera2D")
+@onready var interaction_area: Area2D = get_node_or_null("InteractionArea")
 
 var is_grappling = false
 
@@ -182,6 +183,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("KeyDown") and is_on_floor() and dodge_cooldown_timer <= 0.0 and current_state not in [State.HIT, State.DEAD, State.GRAPPLE, State.ATTACK, State.DODGE]:
 		change_state(State.DODGE)
 		return
+	
+	# Check Interaction trigger: only when alive, not in Hit, Dead or Dodge
+	if Input.is_action_just_pressed("KeyInteract") and not IsDead and current_state not in [State.HIT, State.DEAD, State.DODGE]:
+		_try_interact()
 	
 	# Process Active State
 	_update_state(current_state, delta)
@@ -709,3 +714,27 @@ func on_animation_finished():
 
 func _on_death_delay_timeout() -> void:
 	restart_level()
+
+
+# ============================================================
+# INTERACTION
+# ============================================================
+
+## Interacts with the closest Interactable in range when KeyInteract (L) is pressed.
+func _try_interact() -> void:
+	if not interaction_area:
+		return
+	var overlapping = interaction_area.get_overlapping_areas()
+	var closest_interactable: Area2D = null
+	var min_dist: float = INF
+	
+	for area in overlapping:
+		if area.is_in_group("interactable") and area.has_method("interact"):
+			var dist = global_position.distance_squared_to(area.global_position)
+			if dist < min_dist:
+				min_dist = dist
+				closest_interactable = area
+	
+	if closest_interactable != null:
+		closest_interactable.interact(self)
+
