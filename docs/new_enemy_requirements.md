@@ -20,22 +20,23 @@ Use this document as a specification template when requesting a new enemy. Copy 
 - **Scene File Path**: [Default: Scenes/<EnemyName>.tscn]
 - **Script File Path**: [Default: Scripts/<EnemyName>.gd]
 - **Base Node Type**: [Default: CharacterBody2D]
-- **Node Structure**: [Default: Standard combat structure:
+- **Node Structure**: [Default: Standard combat FSM structure:
     CharacterBody2D
     ├── AnimatedSprite2D
     ├── CollisionShape2D (body)
     ├── HitBox (Area2D with CollisionShape2D)
     ├── HurtBox (Area2D with CollisionShape2D)
     ├── FrontRay (RayCast2D)
-    └── BackRay (RayCast2D)]
-- **Base Script / Class**: [Default: Extends CharacterBody2D standalone, matches existing project architecture]
+    ├── BackRay (RayCast2D)
+    └── LedgeRay (RayCast2D)]
+- **Base Script / Class**: [Default: Extends CharacterBody2D, class_name <EnemyName>]
 
 ### 2. Animations & SpriteFrames
 - **SpriteFrames Resource Path / Folder**: [Default: Assets/Enemies/<EnemyName>/]
-- **Available Animations**:
+- **Available Animations & Loop Settings**:
   - Idle: [Default: Loop = Yes, FPS = 8.0]
   - Walk / Run: [Default: Loop = Yes, FPS = 8.0]
-  - Hit: [Default: Loop = No, FPS = 8.0. If no Hit animation exists, enemy will stun/blink/bleed without playing one]
+  - Hit: [Default: Loop = No, FPS = 8.0. Plays on taking damage]
   - Death: [Default: Loop = No, FPS = 8.0. Queue_free on animation finish]
   - Attacks (List each):
     - [e.g. Attack: Loop = No, Frame Count = 8]
@@ -44,70 +45,68 @@ Use this document as a specification template when requesting a new enemy. Copy 
 
 ### 3. Core Stats & Tunables
 - **Max Health**: [Default: 40]
-- **Move / Chase Speed**: [Default: 60.0 px/s]
+- **Chase Speed**: [Default: 60.0 px/s]
+- **Wander Speed**: [Default: 35.0 px/s]
 - **Gravity**: [Default: 900.0 px/s²]
 - **Attack Damage**: [Default: 15]
+- **Attack Range (distance to trigger attack)**: [Default: 38.0 px]
+- **Attack Cooldown**: [Default: 1.0 s]
 - **Knockback Force (when hit by player)**: [Default: 140.0]
 - **Hit Stun Duration (interruption on hit)**: [Default: 0.28 s]
-- **Attack Cooldown**: [Default: 1.0 s]
-- **Enemy Invincibility Window**: [Default: None (0.0 s, enemy can be combo'd)]
+- **Blink Duration (white flash)**: [Default: 0.3 s]
 
-### 4. Detection & Awareness
-- **Detection Method**: [Default: RayCast2D front + back (RayCast2D / Distance Radius / Area2D)]
-  - If RayCast2D:
-    - **Front Detection Range**: [Default: 250.0 px]
-    - **Back Detection Range**: [Default: 100.0 px]
-    - **Ray Y-Offset (torso height)**: [Default: Vector2(0, 5)]
-  - If Distance Radius:
-    - **Detection Radius**: [Default: 200.0 px]
-- **Lose Target / Memory Time**: [Default: 1.5 s (continues chase in last direction before returning to idle)]
-- **Patrol Behavior**: [Default: None (idle when no player in sight); specify waypoint/ping-pong/turn-at-ledge if desired]
-- **Line-of-Sight Occlusion**: [Default: Yes (solid terrain on Layer 1 blocks detection)]
+### 4. Finite State Machine (FSM)
+- **Supported States**:
+  - `IDLE`: Waits for random duration (`idle_time_min` to `idle_time_max`), then wanders.
+  - `WANDER`: Moves at `wander_speed` for random duration (`wander_time_min` to `wander_time_max`). Reverses or returns to IDLE at walls and ledges.
+  - `DETECT`: Entered when rays see player. Alert phase for `detect_time` (0.3s): stops, faces player. If player lost, returns to IDLE. Transitions to CHASE when timer expires.
+  - `CHASE`: Pursues player at `chase_speed`. Retains target for `lose_target_time`. Stops at ledges if `chase_stops_at_ledge` is true. Transitions to ATTACK within range.
+  - `ATTACK`: Melee swing with frame-driven HitBox windows. Single hit per swing. Transitions to CHASE (if player seen) or IDLE.
+  - `HIT`: Physical stagger and stun. Disables HitBox, plays Hit anim, applies knockback. Recovers to CHASE or IDLE.
+  - `DEAD`: Disables colliders, stops movement, spawns blood & heal orbs, plays Death anim, frees node.
+- **FSM Tunables**:
+  - **Idle Duration Range**: [Default: 1.0 s to 2.5 s]
+  - **Wander Duration Range**: [Default: 1.5 s to 3.0 s]
+  - **Detect / Alert Duration**: [Default: 0.3 s]
+  - **Chase Stops at Ledge**: [Default: true]
 
-### 5. Attacks & Active HitBox Windows
-- **Attack Range (distance to trigger attack)**: [Default: 38.0 px]
-- **Attack Type**: [Default: Melee single-hit swing (Melee / Ranged Projectile / Touch / JumpPad)]
+### 5. Detection & Ledge Safety
+- **Detection Method**: RayCast2D (FrontRay + BackRay)
+  - **Front Detection Range**: [Default: 250.0 px, facing forward]
+  - **Back Detection Range**: [Default: 100.0 px, facing backward; turns around on detect]
+  - **Ray Y-Offset**: [Default: Vector2(0, 5)]
+  - **Line-of-Sight Occlusion**: [Default: Yes, Layer 1 world blocks rays]
+  - **Lose Target / Memory Window**: [Default: 1.5 s]
+- **Ledge Detection**:
+  - **LedgeRay**: [RayCast2D pointing down in front of feet, flips with facing]
+  - **Ledge Offset**: [Default: 2-4 px beyond front of collision shape]
+  - **Ledge Target Depth**: [Default: Vector2(0, 15)]
+
+### 6. Attacks & Active HitBox Windows
 - **Active HitBox Frame Windows (0-based inclusive: start_frame to end_frame)**:
-  - Attack: [Default: (4, 7)]
-  - Attack2: [Default: (4, 7)]
-  - Attack3: [Default: (3, 5)]
-  - [Specify any custom windows for new attack animations]
-- **Attack Interruption**: [Default: Taking damage immediately cancels active attack and disables HitBox]
-- **Hit Frequency Per Swing**: [Default: Strictly 1 hit per swing (disables on hit until next swing)]
+  - Attack: [Default: Vector2i(4, 7)]
+  - Attack2: [Default: Vector2i(4, 7)]
+  - Attack3: [Default: Vector2i(3, 5)]
+- **Attack Interruption**: [Default: Taking damage immediately cancels attack and disables HitBox]
+- **Hit Frequency Per Swing**: [Default: Strictly 1 hit per swing]
 
-### 6. Collision Layers & Masks
-- **Body (CharacterBody2D)**:
-  - Collision Layer: [Default: 1 (World / Bodies)]
-  - Collision Mask: [Default: 1 (Terrain & Solids)]
-- **HitBox (Area2D)**:
-  - Collision Layer: [Default: 2 (HitBoxes)]
-  - Collision Mask: [Default: 0 (HitBox is detected by HurtBoxes)]
-- **HurtBox (Area2D)**:
-  - Collision Layer: [Default: 0]
-  - Collision Mask: [Default: 2 (Detects HitBoxes)]
-- **Detection Rays (FrontRay / BackRay)**:
-  - Collision Mask: [Default: 1 (Terrain + Player CharacterBody2D on Layer 1, self excluded)]
+### 7. Collision Layers & Masks
+- **Body (CharacterBody2D)**: Layer 1, Mask 1
+- **HitBox (Area2D)**: Layer 2, Mask 0
+- **HurtBox (Area2D)**: Layer 0, Mask 2
+- **Detection Rays (FrontRay / BackRay / LedgeRay)**: Mask 1
 
-### 7. Combat Effects & Audio/Visual Feedback
-- **Blood Particles on Hit**: [Default: Enabled (spawns Blood.tscn via CombatEffects.spawn_blood)]
-- **Sprite White Flash Blink**: [Default: Enabled (CombatEffects.blink_sprite, duration 0.3s)]
-- **Camera Shake**: [Default: Disabled for enemy taking hits; only player hits shake camera]
-- **Death Behavior**: [Default: Plays Death animation, disables colliders immediately, frees node on anim finish]
-- **Item Drops / XP**: [Default: None]
-
-### 8. Grapple Interaction & Groups
-- **Group Names**: [Default: "enemy"]
-- **Grappleable with Hook**: [Default: Yes (grapple targets group "enemy" and "grapple_block")]
-- **Grapple Launch Behavior**: [Default: Pulls player toward enemy position, or launches player]
-
-### 9. Special Mechanics / Variations
-- **Unique Traits**: [Default: Standard ground melee chaser]
-  - [Examples: flying enemy (gravity = 0), jump pad bounce (JumpPadEnemy), ranged shooter, explosive on death, shield block]
+### 8. Combat Effects & Drops
+- **Blood Particles**: [Default: Enabled via CombatEffects.spawn_blood]
+- **White Flash**: [Default: Enabled via CombatEffects.blink_sprite]
+- **Heal Orbs on Death**: [Default: heal_amount = 10, orb_count = 5, custom_heal_per_orb = 0 via CombatEffects.spawn_heal_orbs]
+- **KillZone Behavior**: [Default: Quiet removal when falling into abyss]
+- **Grappleable**: [Default: Yes (group "enemy")]
 ```
 
 ---
 
-## Completed Example: Skeleton Enemy
+## Completed Example 1: Skeleton Enemy
 
 Below is the filled-out specification representing the implemented **Skeleton** enemy:
 
@@ -124,7 +123,8 @@ Below is the filled-out specification representing the implemented **Skeleton** 
     ├── HitBox (Area2D, pos Vector2(40, -0.5), size 66x53)
     ├── HurtBox (Area2D, pos Vector2(3.5, 0.5), size 29x51)
     ├── FrontRay (RayCast2D, pos Vector2(0, 5), target (250, 0))
-    └── BackRay (RayCast2D, pos Vector2(0, 5), target (-100, 0))
+    ├── BackRay (RayCast2D, pos Vector2(0, 5), target (-100, 0))
+    └── LedgeRay (RayCast2D, pos Vector2(18, 20), target (0, 15))
 - **Base Script / Class**: Extends CharacterBody2D, class_name Skeleton
 
 ### 2. Animations & SpriteFrames
@@ -137,55 +137,123 @@ Below is the filled-out specification representing the implemented **Skeleton** 
   - Attack: Loop = No, FPS = 8.0 (8 frames: 0-7)
   - Attack2: Loop = No, FPS = 8.0 (8 frames: 0-7)
   - Attack3: Loop = No, FPS = 8.0 (6 frames: 0-5)
-- **Missing Animation Handling**: All core animations exist for Skeleton.
 
 ### 3. Core Stats & Tunables
 - **Max Health**: 40
-- **Move / Chase Speed**: 60.0 px/s
+- **Chase Speed**: 60.0 px/s
+- **Wander Speed**: 35.0 px/s
 - **Gravity**: 900.0 px/s²
 - **Attack Damage**: 15
-- **Knockback Force (when hit by player)**: 140.0
-- **Hit Stun Duration (interruption on hit)**: 0.28 s
-- **Attack Cooldown**: 1.0 s
-- **Enemy Invincibility Window**: None (0.0 s)
-
-### 4. Detection & Awareness
-- **Detection Method**: RayCast2D (FrontRay + BackRay)
-  - **Front Detection Range**: 250.0 px (points forward, flips with facing)
-  - **Back Detection Range**: 100.0 px (points backward, turns around immediately on detection)
-  - **Ray Y-Offset (torso height)**: Vector2(0, 5)
-- **Lose Target / Memory Time**: 1.5 s
-- **Patrol Behavior**: None (stands idle until player detected)
-- **Line-of-Sight Occlusion**: Yes (Layer 1 world terrain blocks rays)
-
-### 5. Attacks & Active HitBox Windows
 - **Attack Range**: 38.0 px
-- **Attack Type**: Melee slash with 3 random variations (Attack, Attack2, Attack3)
-- **Active HitBox Frame Windows (0-based inclusive: start_frame to end_frame)**:
-  - Attack: Vector2i(4, 7)
-  - Attack2: Vector2i(4, 7)
-  - Attack3: Vector2i(3, 5)
-- **Attack Interruption**: Yes (taking damage or dying immediately cancels attack and disables HitBox)
-- **Hit Frequency Per Swing**: Strictly 1 hit per swing (tracked via _has_hit_current_swing and hit_landed signal)
+- **Attack Cooldown**: 1.0 s
+- **Knockback Force**: 140.0
+- **Hit Stun Duration**: 0.28 s
+- **Blink Duration**: 0.3 s
 
-### 6. Collision Layers & Masks
-- **Body (CharacterBody2D)**: Layer 1, Mask 1
-- **HitBox (Area2D)**: Layer 2, Mask 0
-- **HurtBox (Area2D)**: Layer 0, Mask 2
-- **Detection Rays (FrontRay / BackRay)**: Mask 1 (TileMap terrain and Player CharacterBody2D)
+### 4. Finite State Machine (FSM)
+- **States**: `IDLE`, `WANDER`, `DETECT`, `CHASE`, `ATTACK`, `HIT`, `DEAD`
+- **Idle Duration**: 1.0 s to 2.5 s
+- **Wander Duration**: 1.5 s to 3.0 s (reverses at walls and ledges)
+- **Detect Duration**: 0.3 s alert pause
+- **Chase Stops at Ledge**: true (never falls into gaps)
 
-### 7. Combat Effects & Audio/Visual Feedback
-- **Blood Particles on Hit**: Yes (spawns Blood.tscn at hit_pos facing away from attacker)
-- **Sprite White Flash Blink**: Yes (CombatEffects.blink_sprite with hit_flash shader, 3-pulse 0.3s)
-- **Camera Shake**: No (reserved for player taking hits)
-- **Death Behavior**: Plays Death animation, disables collision immediately, frees on finish
-- **Item Drops / XP**: None
+### 5. Detection & Ledge Safety
+- **FrontRay**: 250.0 px forward
+- **BackRay**: 100.0 px backward (turns around immediately)
+- **LedgeRay**: Vector2(18, 20), target Vector2(0, 15)
+- **Lose Target Memory**: 1.5 s
 
-### 8. Grapple Interaction & Groups
-- **Group Names**: ["enemy"]
-- **Grappleable with Hook**: Yes
-- **Grapple Launch Behavior**: Normal grapple target; pulls player toward skeleton
+### 6. Attacks & Active HitBox Windows
+- **Attack**: Vector2i(4, 7)
+- **Attack2**: Vector2i(4, 7)
+- **Attack3**: Vector2i(3, 5)
+- **Hit Frequency**: Single hit per swing
 
-### 9. Special Mechanics / Variations
-- **Unique Traits**: Turns around instantly when player steps into back ray (100 px). Directional flipping mirrors body, HurtBox, HitBox, and both detection rays across the X-axis.
+### 7. Collision Layers & Masks
+- **Body**: Layer 1, Mask 1
+- **HitBox**: Layer 2, Mask 0
+- **HurtBox**: Layer 0, Mask 2
+- **Rays**: Mask 1
+
+### 8. Combat Effects & Drops
+- **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood
+- **Flash**: CombatEffects.blink_sprite (0.3 s)
+- **Heal Orbs**: heal_amount = 10, orb_count = 5 via CombatEffects.spawn_heal_orbs
+- **Group**: ["enemy"]
+```
+
+---
+
+## Completed Example 2: Mushroom Enemy
+
+Below is the filled-out specification representing the implemented **Mushroom** enemy:
+
+```markdown
+### 1. Identity
+- **Enemy Name**: Mushroom
+- **Scene File Path**: Scenes/Mushroom.tscn
+- **Script File Path**: Scripts/Mushroom.gd
+- **Base Node Type**: CharacterBody2D
+- **Node Structure**:
+    Mushroom (CharacterBody2D)
+    ├── AnimatedSprite2D
+    ├── CollisionShape2D (Vector2(0, 7.5), size 20x37)
+    ├── HitBox (Area2D, pos Vector2(29.5, 6.5), size 37x39)
+    ├── HurtBox (Area2D, pos Vector2(0, 7.5), size 22x37)
+    ├── FrontRay (RayCast2D, pos Vector2(0, 5), target (250, 0))
+    ├── BackRay (RayCast2D, pos Vector2(0, 5), target (-100, 0))
+    └── LedgeRay (RayCast2D, pos Vector2(14, 20), target (0, 15))
+- **Base Script / Class**: Extends CharacterBody2D, class_name Mushroom
+
+### 2. Animations & SpriteFrames
+- **SpriteFrames Resource Path / Folder**: Assets/Enemies/Mushroom/
+- **Available Animations**:
+  - Idle: Loop = Yes, FPS = 8.0 (4 frames: 0-3)
+  - Run: Loop = Yes, FPS = 8.0 (8 frames: 0-7) [Used for Chase at 1.0x, Wander at wander_speed/chase_speed (~0.55x)]
+  - Hit: Loop = No, FPS = 8.0 (4 frames: 0-3)
+  - Death: Loop = No, FPS = 8.0 (4 frames: 0-3)
+  - Attack: Loop = No, FPS = 8.0 (8 frames: 0-7)
+  - Attack2: Loop = No, FPS = 8.0 (8 frames: 0-7)
+
+### 3. Core Stats & Tunables
+- **Max Health**: 35
+- **Chase Speed**: 55.0 px/s
+- **Wander Speed**: 30.0 px/s
+- **Gravity**: 900.0 px/s²
+- **Attack Damage**: 12
+- **Attack Range**: 36.0 px
+- **Attack Cooldown**: 1.0 s
+- **Knockback Force**: 130.0
+- **Hit Stun Duration**: 0.28 s
+- **Blink Duration**: 0.3 s
+
+### 4. Finite State Machine (FSM)
+- **States**: `IDLE`, `WANDER`, `DETECT`, `CHASE`, `ATTACK`, `HIT`, `DEAD`
+- **Idle Duration**: 1.0 s to 2.5 s
+- **Wander Duration**: 1.5 s to 3.0 s (reverses at walls and ledges, plays slower Run anim)
+- **Detect Duration**: 0.3 s alert pause
+- **Chase Stops at Ledge**: true (never falls into gaps)
+
+### 5. Detection & Ledge Safety
+- **FrontRay**: 250.0 px forward
+- **BackRay**: 100.0 px backward (turns around immediately)
+- **LedgeRay**: Vector2(14, 20), target Vector2(0, 15)
+- **Lose Target Memory**: 1.5 s
+
+### 6. Attacks & Active HitBox Windows
+- **Attack**: Vector2i(4, 7)
+- **Attack2**: Vector2i(4, 7)
+- **Hit Frequency**: Single hit per swing
+
+### 7. Collision Layers & Masks
+- **Body**: Layer 1, Mask 1
+- **HitBox**: Layer 2, Mask 0
+- **HurtBox**: Layer 0, Mask 2
+- **Rays**: Mask 1
+
+### 8. Combat Effects & Drops
+- **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood
+- **Flash**: CombatEffects.blink_sprite (0.3 s)
+- **Heal Orbs**: heal_amount = 10, orb_count = 5 via CombatEffects.spawn_heal_orbs
+- **Group**: ["enemy"]
 ```

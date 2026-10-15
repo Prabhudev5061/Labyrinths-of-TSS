@@ -631,16 +631,19 @@ func die(is_void: bool = false):
 	died.emit(is_void)
 	
 	# Clean up any active heal orbs in flight
-	if is_inside_tree():
-		get_tree().call_group("heal_orbs", "queue_free")
+	var tree = get_tree() if is_inside_tree() else Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group("heal_orbs", "queue_free")
 	
 	if is_void:
-		get_tree().create_timer(void_death_delay).timeout.connect(_on_death_delay_timeout)
+		if tree != null:
+			tree.create_timer(void_death_delay).timeout.connect(_on_death_delay_timeout)
 	else:
 		if Sprite and Sprite.sprite_frames.has_animation("Death"):
 			Sprite.play("Death")
 		else:
-			get_tree().create_timer(death_delay).timeout.connect(_on_death_delay_timeout)
+			if tree != null:
+				tree.create_timer(death_delay).timeout.connect(_on_death_delay_timeout)
 
 
 ## Called when entering a void / KillZone area. Bypasses invincibility and prompts death flow.
