@@ -361,3 +361,7 @@ target_position = Vector2(250, 0)
 [node name="BackRay" type="RayCast2D" parent="." unique_id=1849201949]
 position = Vector2(0, 5)
 target_position = Vector2(-100, 0)
+
+[node name="LedgeRay" type="RayCast2D" parent="." unique_id=1849201950]
+position = Vector2(18, 20)
+target_position = Vector2(0, 15)

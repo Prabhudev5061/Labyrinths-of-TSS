@@ -4,6 +4,8 @@ extends CharacterBody2D
 signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 signal died(heal_amount: int, death_position: Vector2)
 
+enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
+
 @onready var enemysprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var hit_box: HitBox = $HitBox
@@ -12,13 +14,25 @@ signal died(heal_amount: int, death_position: Vector2)
 @onready var hurt_box_collision: CollisionShape2D = $HurtBox/CollisionShape2D
 @onready var front_ray: RayCast2D = get_node_or_null("FrontRay")
 @onready var back_ray: RayCast2D = get_node_or_null("BackRay")
+@onready var ledge_ray: RayCast2D = get_node_or_null("LedgeRay")
 
-# Movement & Gravity
+# Movement & Physics
 @export_group("Movement & Physics")
-@export var speed: float = 60.0
+@export var chase_speed: float = 60.0
+@export var wander_speed: float = 35.0
+@export var speed: float = 60.0 # Kept for backwards compatibility
 @export var gravity: float = 900.0
 @export var attack_range: float = 38.0
 @export var attack_cooldown: float = 1.0
+
+# FSM Timers & Ledge Behavior
+@export_group("State Machine & Ledge Detection")
+@export var idle_time_min: float = 1.0
+@export var idle_time_max: float = 2.5
+@export var wander_time_min: float = 1.5
+@export var wander_time_max: float = 3.0
+@export var detect_time: float = 0.3
+@export var chase_stops_at_ledge: bool = true
 
 # Player Detection (RayCast2D)
 @export_group("Player Detection (RayCast2D)")
@@ -48,17 +62,20 @@ signal died(heal_amount: int, death_position: Vector2)
 @export var knockback_force: float = 140.0
 @export var blink_duration: float = 0.3
 
+# Runtime State
+var current_state: State = State.IDLE
 var IsDead: bool = false
 var is_hit_stunned: bool = false
 var hit_stun_timer: float = 0.0
 var is_attacking: bool = false
 var _has_hit_current_swing: bool = false
 var attack_cooldown_timer: float = 0.0
+var idle_timer: float = 0.0
+var wander_timer: float = 0.0
+var detect_timer: float = 0.0
+var lose_target_timer: float = 0.0
 var facing: int = 1 # 1 = right, -1 = left
 var player: Node2D = null
-
-var is_chasing: bool = false
-var lose_target_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -84,6 +101,7 @@ func _ready() -> void:
 	
 	_setup_rays()
 	_update_facing(1)
+	change_state(State.IDLE)
 
 
 func _exit_tree() -> void:
@@ -106,43 +124,37 @@ func _setup_rays() -> void:
 		back_ray.collide_with_areas = false
 		back_ray.enabled = true
 	
+	if ledge_ray == null:
+		ledge_ray = get_node_or_null("LedgeRay")
+		if ledge_ray == null:
+			ledge_ray = RayCast2D.new()
+			ledge_ray.name = "LedgeRay"
+			ledge_ray.position = Vector2(18.0 * facing, 20.0)
+			ledge_ray.target_position = Vector2(0, 15.0)
+			add_child(ledge_ray)
+	
+	if ledge_ray:
+		ledge_ray.add_exception(self)
+		ledge_ray.collision_mask = 1
+		ledge_ray.collide_with_bodies = true
+		ledge_ray.collide_with_areas = false
+		ledge_ray.enabled = true
+	
 	_update_rays()
 
 
 func _physics_process(delta: float) -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	
 	_apply_gravity(delta)
 	
-	# Handle hit stun recovery: skip AI and input during hit stun
-	if is_hit_stunned:
-		hit_stun_timer -= delta
-		if hit_stun_timer <= 0.0:
-			is_hit_stunned = false
-		
-		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
-		if hit_box:
-			hit_box.set_active(false)
-		move_and_slide()
-		if debug_draw_rays:
-			queue_redraw()
-		return
-	
-	# Attack cooldown countdown
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer -= delta
 	
 	_find_player()
 	
-	if is_attacking:
-		velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
-		move_and_slide()
-		if debug_draw_rays:
-			queue_redraw()
-		return
-	
-	_process_ai_and_movement(delta)
+	_update_state(current_state, delta)
 	move_and_slide()
 	
 	if debug_draw_rays:
@@ -176,79 +188,252 @@ func _is_player_collider(collider: Object) -> bool:
 	return false
 
 
-func _process_ai_and_movement(delta: float) -> void:
-	if player != null and (not is_instance_valid(player) or player.get("IsDead") == true):
-		player = null
-		is_chasing = false
-		lose_target_timer = 0.0
+func _check_ray(ray: RayCast2D) -> bool:
+	if ray == null:
+		return false
+	ray.force_raycast_update()
+	if ray.is_colliding():
+		var col = ray.get_collider()
+		if _is_player_collider(col):
+			if player == null and col is Node2D:
+				player = col as Node2D
+			return true
+	return false
+
+
+func _is_ledge_ahead() -> bool:
+	if not is_on_floor():
+		return false
+	if ledge_ray:
+		ledge_ray.force_raycast_update()
+		return not ledge_ray.is_colliding()
+	return false
+
+
+# ============================================================
+# STATE MACHINE TRANSITIONS & UPDATE
+# ============================================================
+
+func change_state(new_state: State) -> void:
+	if IsDead and new_state != State.DEAD:
+		return
 	
-	var see_front = false
-	var see_back = false
+	# State exit logic
+	match current_state:
+		State.ATTACK:
+			is_attacking = false
+			_has_hit_current_swing = false
+			if hit_box:
+				hit_box.set_active(false)
+		State.HIT:
+			is_hit_stunned = false
 	
-	if front_ray:
-		front_ray.force_raycast_update()
-		if front_ray.is_colliding():
-			var col = front_ray.get_collider()
-			if _is_player_collider(col):
-				see_front = true
-				if player == null and col is Node2D:
-					player = col as Node2D
+	current_state = new_state
 	
-	if back_ray:
-		back_ray.force_raycast_update()
-		if back_ray.is_colliding():
-			var col = back_ray.get_collider()
-			if _is_player_collider(col):
-				see_back = true
-				if player == null and col is Node2D:
-					player = col as Node2D
-	
-	# Ray detection triggers
-	if see_front:
-		is_chasing = true
-		lose_target_timer = lose_target_time
-	elif see_back:
-		is_chasing = true
-		lose_target_timer = lose_target_time
-		# Player detected behind: turn around immediately to face the player
+	# State enter logic
+	match current_state:
+		State.IDLE:
+			idle_timer = randf_range(idle_time_min, idle_time_max)
+			velocity.x = 0.0
+			if enemysprite and enemysprite.animation != "Idle":
+				enemysprite.play("Idle")
+		
+		State.WANDER:
+			wander_timer = randf_range(wander_time_min, wander_time_max)
+			# Pick random direction
+			var dir = 1 if randf() > 0.5 else -1
+			_update_facing(dir)
+			if _is_ledge_ahead() or is_on_wall():
+				_update_facing(-dir)
+				if _is_ledge_ahead() or is_on_wall():
+					change_state(State.IDLE)
+					return
+			velocity.x = facing * wander_speed
+			if enemysprite and enemysprite.animation != "Walk":
+				enemysprite.play("Walk")
+		
+		State.DETECT:
+			detect_timer = detect_time
+			velocity.x = 0.0
+			if enemysprite and enemysprite.animation != "Idle":
+				enemysprite.play("Idle")
+		
+		State.CHASE:
+			lose_target_timer = lose_target_time
+			if enemysprite and enemysprite.animation != "Walk":
+				enemysprite.play("Walk")
+		
+		State.ATTACK:
+			_start_attack()
+		
+		State.HIT:
+			is_hit_stunned = true
+			hit_stun_timer = hit_stun_duration
+			if hit_box:
+				hit_box.set_active(false)
+			if enemysprite and enemysprite.sprite_frames.has_animation("Hit"):
+				enemysprite.play("Hit")
+		
+		State.DEAD:
+			IsDead = true
+			is_hit_stunned = false
+			is_attacking = false
+			_has_hit_current_swing = false
+			velocity = Vector2.ZERO
+			if hit_box:
+				hit_box.set_active(false)
+			if hurt_box:
+				hurt_box.set_active(false)
+			if collision_shape:
+				collision_shape.set_deferred("disabled", true)
+			if enemysprite and enemysprite.sprite_frames.has_animation("Death"):
+				enemysprite.play("Death")
+
+
+func _update_state(state: State, delta: float) -> void:
+	match state:
+		State.IDLE:
+			_process_idle(delta)
+		State.WANDER:
+			_process_wander(delta)
+		State.DETECT:
+			_process_detect(delta)
+		State.CHASE:
+			_process_chase(delta)
+		State.ATTACK:
+			_process_attack(delta)
+		State.HIT:
+			_process_hit(delta)
+		State.DEAD:
+			pass
+
+
+func _process_idle(delta: float) -> void:
+	# Detection check
+	if _check_ray(front_ray):
+		change_state(State.DETECT)
+		return
+	elif _check_ray(back_ray):
 		_update_facing(-facing)
-	elif is_chasing:
-		# Memory window countdown when line of sight is temporarily lost
+		change_state(State.DETECT)
+		return
+	
+	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+	idle_timer -= delta
+	if idle_timer <= 0.0:
+		change_state(State.WANDER)
+
+
+func _process_wander(delta: float) -> void:
+	# Detection check interrupts wander immediately
+	if _check_ray(front_ray):
+		change_state(State.DETECT)
+		return
+	elif _check_ray(back_ray):
+		_update_facing(-facing)
+		change_state(State.DETECT)
+		return
+	
+	# Ledge and wall detection: turn around or end wander
+	if is_on_wall() or _is_ledge_ahead():
+		_update_facing(-facing)
+		if is_on_wall() or _is_ledge_ahead():
+			change_state(State.IDLE)
+			return
+	
+	velocity.x = facing * wander_speed
+	wander_timer -= delta
+	if wander_timer <= 0.0:
+		change_state(State.IDLE)
+
+
+func _process_detect(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+	
+	# Turn toward player during alert
+	if player != null and is_instance_valid(player):
+		var to_p = player.global_position.x - global_position.x
+		if to_p > 5.0 and facing != 1:
+			_update_facing(1)
+		elif to_p < -5.0 and facing != -1:
+			_update_facing(-1)
+	
+	var see_front = _check_ray(front_ray)
+	var see_back = _check_ray(back_ray)
+	if not see_front and not see_back:
+		# Player lost during alert
+		change_state(State.IDLE)
+		return
+	
+	detect_timer -= delta
+	if detect_timer <= 0.0:
+		change_state(State.CHASE)
+
+
+func _process_chase(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or player.get("IsDead") == true:
+		player = null
+		change_state(State.IDLE)
+		return
+	
+	var see_front = _check_ray(front_ray)
+	var see_back = _check_ray(back_ray)
+	if see_front or see_back:
+		lose_target_timer = lose_target_time
+	else:
 		lose_target_timer -= delta
 		if lose_target_timer <= 0.0:
-			is_chasing = false
-	
-	# Chase & attack behavior
-	if is_chasing and player != null and is_instance_valid(player):
-		var to_player = player.global_position - global_position
-		var dist_total = to_player.length()
-		
-		# Turn toward player
-		if to_player.x > 5.0:
-			_update_facing(1)
-		elif to_player.x < -5.0:
-			_update_facing(-1)
-		
-		# Within melee attack range: initiate attack if cooldown ready
-		if dist_total <= attack_range and attack_cooldown_timer <= 0.0:
-			_start_attack()
+			change_state(State.IDLE)
 			return
-		
-		# Walk toward player
+	
+	var to_player = player.global_position - global_position
+	var dist_total = to_player.length()
+	
+	# Face toward player
+	if to_player.x > 5.0 and facing != 1:
+		_update_facing(1)
+	elif to_player.x < -5.0 and facing != -1:
+		_update_facing(-1)
+	
+	# Attack range check
+	if dist_total <= attack_range and attack_cooldown_timer <= 0.0:
+		change_state(State.ATTACK)
+		return
+	
+	# Check ledge ahead during chase
+	if chase_stops_at_ledge and _is_ledge_ahead():
+		velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+		if enemysprite and enemysprite.animation != "Idle":
+			enemysprite.play("Idle")
+	else:
 		if dist_total > (attack_range * 0.7):
-			velocity.x = facing * speed
+			velocity.x = facing * chase_speed
 			if enemysprite and enemysprite.animation != "Walk":
 				enemysprite.play("Walk")
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
 			if enemysprite and enemysprite.animation != "Idle":
 				enemysprite.play("Idle")
-	else:
-		# Idle / lost target
-		velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
-		if enemysprite and enemysprite.animation != "Idle":
-			enemysprite.play("Idle")
 
+
+func _process_attack(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+	_update_attack_hitbox()
+
+
+func _process_hit(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+	hit_stun_timer -= delta
+	if hit_stun_timer <= 0.0:
+		if _check_ray(front_ray) or _check_ray(back_ray) or (player != null and lose_target_timer > 0.0):
+			change_state(State.CHASE)
+		else:
+			change_state(State.IDLE)
+
+
+# ============================================================
+# FACING & RAYS
+# ============================================================
 
 func _update_facing(new_facing: int) -> void:
 	facing = new_facing
@@ -261,6 +446,8 @@ func _update_facing(new_facing: int) -> void:
 		collision_shape.position.x = abs(collision_shape.position.x) * facing
 	if hurt_box_collision:
 		hurt_box_collision.position.x = abs(hurt_box_collision.position.x) * facing
+	if ledge_ray:
+		ledge_ray.position.x = 18.0 * facing
 	
 	_update_rays()
 
@@ -272,6 +459,10 @@ func _update_rays() -> void:
 		back_ray.target_position = Vector2(-back_detection_range * facing, 0)
 
 
+# ============================================================
+# ATTACK & HITBOX WINDOWS
+# ============================================================
+
 func _start_attack() -> void:
 	is_attacking = true
 	_has_hit_current_swing = false
@@ -279,7 +470,6 @@ func _start_attack() -> void:
 	if hit_box:
 		hit_box.set_active(false)
 	
-	# Select an attack variation
 	var atk_anims = ["Attack", "Attack2", "Attack3"]
 	var anim = atk_anims[randi() % atk_anims.size()]
 	if enemysprite and enemysprite.sprite_frames.has_animation(anim):
@@ -306,7 +496,7 @@ func _update_attack_hitbox() -> void:
 	if hit_box == null or not is_instance_valid(hit_box):
 		return
 	
-	if not is_attacking or IsDead or is_hit_stunned or enemysprite == null:
+	if current_state != State.ATTACK or not is_attacking or IsDead or is_hit_stunned or enemysprite == null:
 		hit_box.set_active(false)
 		return
 	
@@ -345,8 +535,12 @@ func _on_hit_box_hit_landed(_target: Node) -> void:
 		hit_box.set_active(false)
 
 
+# ============================================================
+# DAMAGE & DEATH
+# ============================================================
+
 func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO) -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	
 	var hit_pos = hit_position if hit_position != Vector2.INF else global_position
@@ -360,8 +554,10 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	health = maxi(0, health - damage)
 	print("Skeleton hit for ", damage, " damage. Health: ", health, "/", max_health)
 	
-	# Centralized blood particle splatter and sprite white flash
-	CombatEffects.spawn_blood(get_tree(), hit_pos, hit_dir, damage)
+	# Blood particle splatter and sprite white flash
+	var tree = get_tree()
+	if tree:
+		CombatEffects.spawn_blood(tree, hit_pos, hit_dir, damage)
 	if enemysprite:
 		CombatEffects.blink_sprite(enemysprite, blink_duration)
 	
@@ -371,18 +567,8 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 		die()
 		return
 	
-	# Interrupt attack and apply physical stagger
-	is_attacking = false
-	_has_hit_current_swing = false
-	if hit_box:
-		hit_box.set_active(false)
-	
-	is_hit_stunned = true
-	hit_stun_timer = hit_stun_duration
-	
-	# Play Hit animation
-	if enemysprite and enemysprite.sprite_frames.has_animation("Hit"):
-		enemysprite.play("Hit")
+	# Interrupt any action and enter HIT state
+	change_state(State.HIT)
 	
 	# Knockback impulse
 	var kb_x = hit_dir.x
@@ -392,27 +578,12 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 
 
 func die() -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	
-	IsDead = true
-	is_hit_stunned = false
-	is_attacking = false
-	_has_hit_current_swing = false
-	is_chasing = false
-	hit_stun_timer = 0.0
-	lose_target_timer = 0.0
+	change_state(State.DEAD)
 	
 	print("Skeleton Died")
-	
-	velocity = Vector2.ZERO
-	
-	if hit_box:
-		hit_box.set_active(false)
-	if hurt_box:
-		hurt_box.set_active(false)
-	if collision_shape:
-		collision_shape.set_deferred("disabled", true)
 	
 	# Emit died signal and spawn heal orbs flying toward player
 	died.emit(heal_amount, global_position)
@@ -435,16 +606,22 @@ func _on_animation_finished() -> void:
 	if anim == "Death":
 		queue_free()
 	elif anim == "Hit":
-		# Hit animation completed, return to idle if stun expired
-		if not is_hit_stunned and not IsDead:
-			enemysprite.play("Idle")
+		if current_state == State.HIT and hit_stun_timer <= 0.0 and not IsDead:
+			if _check_ray(front_ray) or _check_ray(back_ray) or (player != null and lose_target_timer > 0.0):
+				change_state(State.CHASE)
+			else:
+				change_state(State.IDLE)
 	elif anim in ["Attack", "Attack2", "Attack3"]:
-		is_attacking = false
-		_has_hit_current_swing = false
-		if hit_box:
-			hit_box.set_active(false)
-		if not IsDead:
-			enemysprite.play("Idle")
+		if current_state == State.ATTACK:
+			is_attacking = false
+			_has_hit_current_swing = false
+			if hit_box:
+				hit_box.set_active(false)
+			if not IsDead:
+				if _check_ray(front_ray) or _check_ray(back_ray) or (player != null and lose_target_timer > 0.0):
+					change_state(State.CHASE)
+				else:
+					change_state(State.IDLE)
 
 
 func _draw() -> void:
@@ -456,3 +633,6 @@ func _draw() -> void:
 	if back_ray:
 		var b_col = Color.ORANGE if back_ray.is_colliding() else Color.CYAN
 		draw_line(back_ray.position, back_ray.position + back_ray.target_position, b_col, 2.0)
+	if ledge_ray:
+		var l_col = Color.GREEN if ledge_ray.is_colliding() else Color.RED
+		draw_line(ledge_ray.position, ledge_ray.position + ledge_ray.target_position, l_col, 2.0)
