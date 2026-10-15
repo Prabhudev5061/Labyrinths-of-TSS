@@ -7,11 +7,37 @@ signal all_coins_collected
 var _levels: Dictionary = {}
 var _current_level_path: String = ""
 var _all_coins_notified: bool = false
+var _setup_queued: bool = false
 
 
 func _ready() -> void:
 	# Recount coins when a scene is loaded/reloaded
-	call_deferred("_setup_level")
+	get_tree().root.child_entered_tree.connect(_on_root_child_entered)
+	_queue_setup_level()
+
+
+func _on_root_child_entered(node: Node) -> void:
+	if node == self:
+		return
+	if node.owner != null:
+		return
+	
+	var level_id: String = node.scene_file_path if node.scene_file_path != "" else node.name
+	if _levels.has(level_id):
+		_levels[level_id]["collected"] = 0
+	_all_coins_notified = false
+	_queue_setup_level()
+
+
+func _queue_setup_level() -> void:
+	if not _setup_queued:
+		_setup_queued = true
+		call_deferred("_deferred_setup_level")
+
+
+func _deferred_setup_level() -> void:
+	_setup_queued = false
+	_setup_level()
 
 
 ## Scans the active scene, counts coins, and resets collected count.
@@ -92,9 +118,11 @@ func is_level_complete(level_id: String = "") -> bool:
 
 
 func _get_active_level_id() -> String:
-	if _current_level_path != "":
-		return _current_level_path
 	var current = get_tree().current_scene
 	if current != null:
-		return current.scene_file_path if current.scene_file_path != "" else current.name
+		var path = current.scene_file_path if current.scene_file_path != "" else current.name
+		if path != "":
+			return path
+	if _current_level_path != "":
+		return _current_level_path
 	return "default_level"

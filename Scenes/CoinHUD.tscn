@@ -1,6 +1,43 @@
-[gd_scene format=3 uid="uid://coinhud_scene"]
+[gd_scene load_steps=8 format=3 uid="uid://coinhud_scene"]
 
 [ext_resource type="Script" path="res://Scripts/CoinHUD.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dqterut0darvn" path="res://Assets/World/Castle/Assets.png" id="2_assets"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_somhs"]
+atlas = ExtResource("2_assets")
+region = Rect2(240, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wjfxq"]
+atlas = ExtResource("2_assets")
+region = Rect2(256, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pjf33"]
+atlas = ExtResource("2_assets")
+region = Rect2(272, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_phb8h"]
+atlas = ExtResource("2_assets")
+region = Rect2(288, 0, 16, 12)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hud_coin"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_somhs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wjfxq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pjf33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_phb8h")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 8.0
+}]
 
 [node name="CoinHUD" type="CanvasLayer"]
 script = ExtResource("1_script")
@@ -11,10 +48,29 @@ offset_bottom = 30.0
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 10
 
-[node name="Label" type="Label" parent="MarginContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="IconContainer" type="Control" parent="MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(24, 18)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="MarginContainer/HBoxContainer/IconContainer"]
+texture_filter = 1
+position = Vector2(12, 9)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_hud_coin")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="Label" type="Label" parent="MarginContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 14
-text = "Coins: 0 / 0"
+text = "0 / 0"
+vertical_alignment = 1

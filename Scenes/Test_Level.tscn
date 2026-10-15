@@ -9,9 +9,12 @@
 [ext_resource type="PackedScene" uid="uid://5xms6athdxkv" path="res://Scenes/jump_pad_enemy.tscn" id="6_m3ir4"]
 [ext_resource type="PackedScene" uid="uid://ugkkiyhat2lx" path="res://Scenes/grapple_block.tscn" id="6_w5b1h"]
 [ext_resource type="PackedScene" uid="uid://c1qjq46ru2r17" path="res://Scenes/Skeleton.tscn" id="7_gdoso"]
-[ext_resource type="PackedScene" uid="uid://cf6y2v8killzone" path="res://Scenes/KillZone.tscn" id="8_killzone"]
-[ext_resource type="PackedScene" path="res://Scenes/Coin.tscn" id="9_coin"]
+[ext_resource type="PackedScene" uid="uid://brv7su1uikr3c" path="res://Scenes/KillZone.tscn" id="8_killzone"]
+[ext_resource type="PackedScene" uid="uid://db1pqhunlawm3" path="res://Scenes/Coin.tscn" id="9_coin"]
 [ext_resource type="PackedScene" path="res://Scenes/CoinHUD.tscn" id="10_hud"]
+[ext_resource type="PackedScene" path="res://Scenes/Platform_Horizontal.tscn" id="13_w8y3q"]
+[ext_resource type="PackedScene" path="res://Scenes/Platform_Vertical.tscn" id="14_6xgie"]
+[ext_resource type="PackedScene" path="res://Scenes/Platform_Breakable.tscn" id="15_cqlqb"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2v7ry"]
 texture = ExtResource("2_wfdhh")
@@ -298,15 +301,24 @@ position = Vector2(183, 154)
 [node name="JumpPadEnemy" parent="Enemies" unique_id=1036347954 instance=ExtResource("6_m3ir4")]
 position = Vector2(696, 184)
 
-[node name="CoinHUD" parent="." instance=ExtResource("10_hud")]
+[node name="CoinHUD" parent="." unique_id=2021094679 instance=ExtResource("10_hud")]
 
-[node name="Coins" type="Node2D" parent="."]
+[node name="Coins" type="Node2D" parent="." unique_id=1367060995]
 
-[node name="Coin1" parent="Coins" instance=ExtResource("9_coin")]
+[node name="Coin1" parent="Coins" unique_id=586001816 instance=ExtResource("9_coin")]
 position = Vector2(230, 165)
 
-[node name="Coin2" parent="Coins" instance=ExtResource("9_coin")]
+[node name="Coin2" parent="Coins" unique_id=742149314 instance=ExtResource("9_coin")]
 position = Vector2(258, 75)
 
-[node name="Coin3" parent="Coins" instance=ExtResource("9_coin")]
+[node name="Coin3" parent="Coins" unique_id=70421114 instance=ExtResource("9_coin")]
 position = Vector2(536, 120)
+
+[node name="Platform_Horizontal" parent="." unique_id=441857549 instance=ExtResource("13_w8y3q")]
+position = Vector2(1123, 196)
+
+[node name="Platform_Vertical" parent="." unique_id=724448399 instance=ExtResource("14_6xgie")]
+position = Vector2(1217, 195)
+
+[node name="Platform_Breakable" parent="." unique_id=443821727 instance=ExtResource("15_cqlqb")]
+position = Vector2(1295, 195)

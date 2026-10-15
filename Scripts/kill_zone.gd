@@ -7,44 +7,50 @@ extends Area2D
 @export var auto_fit_to_level: bool = true:
 	set(val):
 		auto_fit_to_level = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 ## Vertical Y position of the void plane. When auto_fit_to_level is true, this is automatically computed.
 @export var void_y: float = 340.0:
 	set(val):
 		void_y = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 ## Distance in pixels below the lowest ground tile when auto-fitting.
 @export var margin_below_ground: float = 52.0:
 	set(val):
 		margin_below_ground = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 @export_group("Editor Preview")
 ## Width of the editor visual preview box.
 @export var preview_width: float = 1600.0:
 	set(val):
 		preview_width = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 ## Horizontal margin extending beyond TileMapLayer bounds for the editor preview.
 @export var preview_margin_x: float = 300.0:
 	set(val):
 		preview_margin_x = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 ## Visual depth (thickness) drawn below the boundary line in the editor preview.
 @export var preview_depth: float = 120.0:
 	set(val):
 		preview_depth = val
-		_update_bounds()
-		queue_redraw()
+		if not _updating_bounds:
+			_update_bounds()
+			queue_redraw()
 
 @export_group("Debug")
 ## If true, renders the void preview area in-game. (In editor, preview is always active).
@@ -56,6 +62,7 @@ extends Area2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 var _preview_size: Vector2 = Vector2(1600.0, 120.0)
+var _updating_bounds: bool = false
 
 
 func _ensure_references() -> void:
@@ -82,6 +89,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _update_bounds() -> void:
+	if _updating_bounds:
+		return
+	_updating_bounds = true
+	
 	var width: float = preview_width
 	var center_x: float = global_position.x
 	
@@ -99,7 +110,9 @@ func _update_bounds() -> void:
 			
 			# Vertical void line Y position (lowest ground tile + margin)
 			var lowest_ground_y: float = tml.global_position.y + (rect.position.y + rect.size.y) * tile_size.y
-			void_y = lowest_ground_y + margin_below_ground
+			var target_y: float = lowest_ground_y + margin_below_ground
+			if not is_equal_approx(void_y, target_y):
+				void_y = target_y
 	
 	_preview_size = Vector2(width, preview_depth)
 	
@@ -118,6 +131,7 @@ func _update_bounds() -> void:
 	
 	global_position = Vector2(center_x, void_y)
 	queue_redraw()
+	_updating_bounds = false
 
 
 func _find_tilemap_layer() -> TileMapLayer:
