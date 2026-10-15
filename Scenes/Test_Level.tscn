@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Platform_Vertical.tscn" id="14_6xgie"]
 [ext_resource type="PackedScene" path="res://Scenes/Platform_Breakable.tscn" id="15_cqlqb"]
 [ext_resource type="PackedScene" uid="uid://7qvw5e7amh62" path="res://Scenes/Mushroom.tscn" id="16_mush"]
+[ext_resource type="PackedScene" uid="uid://cgame_ui" path="res://Scenes/UI/GameUI.tscn" id="17_gameui"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2v7ry"]
 texture = ExtResource("2_wfdhh")
@@ -306,6 +307,8 @@ position = Vector2(696, 184)
 position = Vector2(860, 166)
 
 [node name="CoinHUD" parent="." unique_id=2021094679 instance=ExtResource("10_hud")]
+
+[node name="GameUI" parent="." instance=ExtResource("17_gameui")]
 
 [node name="Coins" type="Node2D" parent="." unique_id=1367060995]
 
