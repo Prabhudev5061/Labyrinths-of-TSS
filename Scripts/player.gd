@@ -669,6 +669,8 @@ func restart_level() -> void:
 		return
 	_is_restarting = true
 	
+	GameState.record_death()
+	
 	# Ensure normal engine time scale and unpaused state
 	Engine.time_scale = 1.0
 	get_tree().paused = false
