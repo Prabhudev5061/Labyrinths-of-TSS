@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3 uid="uid://ctext_button"]
+
+[ext_resource type="Theme" uid="uid://cui_theme_main" path="res://Resources/ui_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://Scripts/UI/text_button.gd" id="2_script"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
+
+[node name="TextButton" type="Button"]
+custom_minimum_size = Vector2(80, 24)
+offset_right = 80.0
+offset_bottom = 24.0
+focus_mode = 2
+theme = ExtResource("1_theme")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
+text = "Back"
+flat = true
+script = ExtResource("2_script")
