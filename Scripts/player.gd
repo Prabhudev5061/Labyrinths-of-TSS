@@ -4,6 +4,8 @@ signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 signal died(is_void: bool)
 signal health_changed(current_health: int, max_health: int)
 
+enum State { IDLE, RUN, JUMP, FALL, ATTACK, HIT, DODGE, GRAPPLE, DEAD }
+
 #region Player Variables
 #Nodes
 @onready var Sprite = $AnimatedSprite2D
@@ -63,6 +65,29 @@ var hit_stun_timer: float = 0.0
 var is_invincible: bool = false
 var invincibility_timer: float = 0.0
 
+#Dodge Configuration
+@export_group("Dodge Configuration")
+@export var dodge_speed: float = 240.0
+@export var dodge_duration: float = 0.67 # derived from 12 frames at 18 FPS
+@export var dodge_cooldown: float = 0.6
+@export var dodge_invincible: bool = true
+@export var dodge_iframe_start: float = 0.05
+@export var dodge_iframe_end: float = 0.50
+
+var dodge_timer: float = 0.0
+var dodge_cooldown_timer: float = 0.0
+var dodge_dir_x: float = 1.0
+var is_dodging: bool = false
+var is_dodge_invincible: bool = false
+
+#Finite State Machine
+@export_group("Debug")
+## If true, prints player state transitions to output.
+@export var debug_state: bool = false
+
+var current_state: State = State.IDLE
+var previous_state: State = State.IDLE
+
 #Input Variables
 var KeyUp = false
 var KeyUpPressed = false
@@ -77,7 +102,6 @@ var KeyAttack = false
 func _ready():
 	add_to_group("player")
 	Health = MaxHealth
-	# Save player's starting position
 	SpawnPosition = global_position
 	
 	# Floor snap and platform settings to ensure smooth riding on moving platforms
@@ -93,10 +117,10 @@ func _ready():
 
 func _physics_process(delta: float) -> void:
 	# Stop all player control while dead
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	
-	# Process hit stun & invincibility timers
+	# Process timers
 	if invincibility_timer > 0.0:
 		invincibility_timer -= delta
 		if invincibility_timer <= 0.0:
@@ -107,8 +131,11 @@ func _physics_process(delta: float) -> void:
 		if hit_stun_timer <= 0.0:
 			is_hit_stunned = false
 	
+	if dodge_cooldown_timer > 0.0:
+		dodge_cooldown_timer -= delta
+	
 	# Stunned state ignores inputs and handles knockback deceleration
-	if is_hit_stunned:
+	if is_hit_stunned or current_state == State.HIT:
 		KeyUp = false
 		KeyUpPressed = false
 		KeyUpReleased = false
@@ -121,10 +148,15 @@ func _physics_process(delta: float) -> void:
 		# Decelerate horizontal velocity smoothly from knockback
 		velocity.x = move_toward(velocity.x, 0.0, Acceleration * 1.5)
 		HandleGravity(delta)
-		HandleAnimation()
 		if hit_box:
 			hit_box.set_active(false)
 		move_and_slide()
+		
+		if hit_stun_timer <= 0.0:
+			if is_on_floor():
+				change_state(State.IDLE)
+			else:
+				change_state(State.FALL)
 		return
 	
 	# Update coyote timer
@@ -134,7 +166,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote_timer -= delta
 	
-	#Input State
+	# Input State
 	GetInputStates()
 	
 	# Update jump buffer timer
@@ -143,23 +175,233 @@ func _physics_process(delta: float) -> void:
 	elif jump_buffer_timer > 0.0:
 		jump_buffer_timer -= delta
 	
-	#Grapple Mechanic
+	# Grapple Mechanic
 	HandleGrapple(delta)
 	
-	#Movement
-	HorizontalMovements()
-	HandleGravity(delta)
-	HandleJump()
+	# Check Dodge Trigger: grounded, cooldown ready, valid state
+	if Input.is_action_just_pressed("KeyDown") and is_on_floor() and dodge_cooldown_timer <= 0.0 and current_state not in [State.HIT, State.DEAD, State.GRAPPLE, State.ATTACK, State.DODGE]:
+		change_state(State.DODGE)
+		return
 	
-	#Animations
-	HandleAnimation()
-	
-	#HitboxControl
-	hitbox_control()
-	
-	#Commit Movement
-	move_and_slide()
+	# Process Active State
+	_update_state(current_state, delta)
 
+
+# ============================================================
+# FINITE STATE MACHINE (FSM)
+# ============================================================
+
+func change_state(new_state: State) -> void:
+	if new_state == current_state:
+		return
+	
+	# Terminal state guard
+	if current_state == State.DEAD:
+		return
+	
+	# HIT cannot be interrupted except by DEAD
+	if current_state == State.HIT and new_state != State.DEAD:
+		return
+	
+	# DODGE cannot be interrupted except by DEAD, IDLE, RUN, FALL
+	if current_state == State.DODGE and new_state not in [State.DEAD, State.IDLE, State.RUN, State.FALL]:
+		return
+	
+	var old_state = current_state
+	_exit_state(old_state)
+	
+	previous_state = old_state
+	current_state = new_state
+	
+	_enter_state(current_state)
+	
+	if debug_state:
+		print("[Player FSM] ", get_state_name(old_state), " -> ", get_state_name(current_state))
+
+
+func get_state_name(s: State) -> String:
+	match s:
+		State.IDLE: return "Idle"
+		State.RUN: return "Run"
+		State.JUMP: return "Jump"
+		State.FALL: return "Fall"
+		State.ATTACK: return "Attack"
+		State.HIT: return "Hit"
+		State.DODGE: return "Dodge"
+		State.GRAPPLE: return "Grapple"
+		State.DEAD: return "Dead"
+		_: return "Unknown"
+
+
+func _enter_state(s: State) -> void:
+	match s:
+		State.IDLE:
+			if Sprite and Sprite.sprite_frames.has_animation("Idle"):
+				Sprite.play("Idle")
+		State.RUN:
+			if Sprite and Sprite.sprite_frames.has_animation("Run"):
+				Sprite.play("Run")
+		State.JUMP:
+			if Sprite and Sprite.sprite_frames.has_animation("Jump"):
+				Sprite.play("Jump")
+		State.FALL:
+			if Sprite and Sprite.sprite_frames.has_animation("Fall"):
+				Sprite.play("Fall")
+		State.ATTACK:
+			IsAttacking = true
+			if randi() % 2 == 0:
+				if Sprite.sprite_frames.has_animation("Attack1"):
+					Sprite.play("Attack1")
+			else:
+				if Sprite.sprite_frames.has_animation("Attack2"):
+					Sprite.play("Attack2")
+				elif Sprite.sprite_frames.has_animation("Attack1"):
+					Sprite.play("Attack1")
+		State.HIT:
+			is_hit_stunned = true
+			hit_stun_timer = hit_stun_duration
+			is_invincible = true
+			invincibility_timer = invincibility_duration
+			if hit_box:
+				hit_box.set_active(false)
+			if Sprite:
+				if Sprite.sprite_frames.has_animation("Hit"):
+					Sprite.play("Hit")
+				elif Sprite.sprite_frames.has_animation("hit"):
+					Sprite.play("hit")
+		State.DODGE:
+			_enter_dodge()
+		State.GRAPPLE:
+			is_grappling = true
+			if Sprite:
+				if Sprite.sprite_frames.has_animation("Grapple"):
+					Sprite.play("Grapple")
+				elif Sprite.sprite_frames.has_animation("grapple"):
+					Sprite.play("grapple")
+		State.DEAD:
+			IsDead = true
+			velocity = Vector2.ZERO
+			if hit_box:
+				hit_box.set_active(false)
+			if hurt_box:
+				hurt_box.set_active(false)
+			if Sprite and Sprite.sprite_frames.has_animation("Death"):
+				Sprite.play("Death")
+
+
+func _exit_state(s: State) -> void:
+	match s:
+		State.ATTACK:
+			IsAttacking = false
+			if hit_box:
+				hit_box.set_active(false)
+		State.HIT:
+			is_hit_stunned = false
+			hit_stun_timer = 0.0
+		State.DODGE:
+			_exit_dodge()
+		State.GRAPPLE:
+			release_grapple()
+
+
+func _update_state(s: State, delta: float) -> void:
+	match s:
+		State.DODGE:
+			_update_dodge(delta)
+		
+		State.ATTACK:
+			velocity.x = move_toward(velocity.x, 0.0, Acceleration)
+			HandleGravity(delta)
+			hitbox_control()
+			move_and_slide()
+		
+		State.GRAPPLE:
+			HandleGravity(delta)
+			HandleJump()
+			move_and_slide()
+		
+		State.IDLE, State.RUN, State.JUMP, State.FALL:
+			HorizontalMovements()
+			HandleGravity(delta)
+			HandleJump()
+			move_and_slide()
+			
+			# Attack input trigger
+			if KeyAttack and not IsAttacking and not is_grappling:
+				change_state(State.ATTACK)
+				return
+			
+			# Natural state transitions
+			if is_on_floor():
+				if velocity.x != 0:
+					change_state(State.RUN)
+				else:
+					change_state(State.IDLE)
+			else:
+				if velocity.y < 0:
+					change_state(State.JUMP)
+				else:
+					change_state(State.FALL)
+
+
+# ============================================================
+# DODGE MECHANIC
+# ============================================================
+
+func _enter_dodge() -> void:
+	is_dodging = true
+	dodge_timer = dodge_duration
+	is_dodge_invincible = false
+	
+	# Determine dodge direction: held input takes precedence, otherwise current facing
+	if KeyLeft:
+		dodge_dir_x = -1.0
+		facing = 1 # face left
+	elif KeyRight:
+		dodge_dir_x = 1.0
+		facing = -1 # face right
+	else:
+		dodge_dir_x = -1.0 if facing == 1 else 1.0
+	
+	if Sprite:
+		Sprite.flip_h = (facing > 0)
+		if Sprite.sprite_frames.has_animation("Dodge"):
+			Sprite.play("Dodge")
+
+
+func _update_dodge(delta: float) -> void:
+	dodge_timer -= delta
+	var elapsed = dodge_duration - dodge_timer
+	
+	# Update i-frame status
+	if dodge_invincible and elapsed >= dodge_iframe_start and elapsed <= dodge_iframe_end:
+		is_dodge_invincible = true
+	else:
+		is_dodge_invincible = false
+	
+	# Apply dodge velocity and gravity
+	velocity.x = dodge_dir_x * dodge_speed
+	HandleGravity(delta)
+	move_and_slide()
+	
+	# Check dodge completion
+	if dodge_timer <= 0.0:
+		if is_on_floor():
+			change_state(State.RUN if moveDirection != 0 else State.IDLE)
+		else:
+			change_state(State.FALL)
+
+
+func _exit_dodge() -> void:
+	is_dodging = false
+	is_dodge_invincible = false
+	dodge_timer = 0.0
+	dodge_cooldown_timer = dodge_cooldown
+
+
+# ============================================================
+# GRAPPLE / MOVEMENT / INPUT
+# ============================================================
 
 func HandleGrapple(delta: float) -> void:
 	if not grapple_control:
@@ -167,8 +409,9 @@ func HandleGrapple(delta: float) -> void:
 	
 	if Input.is_action_just_pressed("Grapple"):
 		if not is_grappling:
-			if grapple_control.launch():
-				is_grappling = true
+			var success = grapple_control.launch()
+			if success:
+				change_state(State.GRAPPLE)
 		else:
 			release_grapple()
 			return
@@ -186,11 +429,16 @@ func release_grapple() -> void:
 	is_grappling = false
 	if grapple_control and grapple_control.has_method("retract"):
 		grapple_control.retract()
+	if current_state == State.GRAPPLE:
+		if is_on_floor():
+			change_state(State.IDLE)
+		else:
+			change_state(State.FALL if velocity.y >= 0 else State.JUMP)
 
 
 func HorizontalMovements():
 	moveDirection = Input.get_axis("KeyLeft", "KeyRight")
-	if is_grappling:
+	if is_grappling or is_dodging:
 		return
 	velocity.x = move_toward(velocity.x, moveDirection * moveSpeed, Acceleration)
 
@@ -206,61 +454,16 @@ func GetInputStates():
 	
 	if (KeyLeft):
 		facing = 1
-	
 	if (KeyRight):
 		facing = -1
+	
+	if Sprite and not is_dodging:
+		Sprite.flip_h = (facing > 0)
 
 
 func HandleAnimation():
-	if not Sprite:
-		return
-	
-	Sprite.flip_h = (facing > 0)
-	
-	# Keep playing Hit animation while stunned
-	if is_hit_stunned:
-		if Sprite.sprite_frames.has_animation("Hit"):
-			Sprite.play("Hit")
-		elif Sprite.sprite_frames.has_animation("hit"):
-			Sprite.play("hit")
-		return
-	
-	# Start attack
-	if (KeyAttack && !IsAttacking):
-		if is_grappling:
-			return
-		IsAttacking = true
-		
-		if (randi() % 2 == 0):
-			Sprite.play("Attack1")
-		else:
-			Sprite.play("Attack2")
-		
-		return
-	
-	# Keep attack animation from being interrupted
-	if (IsAttacking):
-		return
-	
-	# Grapple animation
-	if is_grappling:
-		if Sprite.sprite_frames.has_animation("Grapple"):
-			Sprite.play("Grapple")
-		elif Sprite.sprite_frames.has_animation("grapple"):
-			Sprite.play("grapple")
-		return
-	
-	# Normal animations
-	if (is_on_floor()):
-		if (velocity.x != 0):
-			Sprite.play("Run")
-		else:
-			Sprite.play("Idle")
-	else:
-		if (velocity.y < 0):
-			Sprite.play("Jump")
-		else:
-			Sprite.play("Fall")
+	# Animation is managed by the FSM state changes
+	pass
 
 
 func HandleGravity(delta: float):
@@ -280,6 +483,7 @@ func HandleJump():
 			release_grapple()
 			velocity.y = minf(velocity.y, JumpVelocity)
 			jump = 1
+			change_state(State.JUMP)
 			return
 		
 		# Can jump if grounded, within coyote window, or mid-air jump available
@@ -288,6 +492,7 @@ func HandleJump():
 			coyote_timer = 0.0
 			velocity.y = JumpVelocity
 			jump += 1
+			change_state(State.JUMP)
 	
 	# Variable jump height: cut jump short on early release
 	if KeyUpReleased and velocity.y < 0.0:
@@ -324,10 +529,12 @@ func hitbox_control():
 		hit_box.set_active(false)
 
 
-#region Health / Damage / Death
+# ============================================================
+# HEALTH / DAMAGE / DEATH
+# ============================================================
 
 func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction: Vector2 = Vector2.ZERO):
-	if IsDead or is_invincible:
+	if IsDead or is_invincible or is_dodge_invincible or current_state == State.DEAD:
 		return
 	
 	var hit_pos = hit_position if hit_position != Vector2.INF else global_position
@@ -343,6 +550,10 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	IsAttacking = false
 	if hit_box:
 		hit_box.set_active(false)
+	
+	# Interrupt dodge if hit outside i-frames
+	if is_dodging:
+		_exit_dodge()
 	
 	Health -= damage
 	print("Player Health: ", Health)
@@ -366,28 +577,18 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 		die()
 		return
 	
-	# Stun & Invincibility window
-	is_hit_stunned = true
-	hit_stun_timer = hit_stun_duration
-	is_invincible = true
-	invincibility_timer = invincibility_duration
-	
 	# Knockback impulse away from damage source
 	var kb_x = hit_dir.x
 	if absf(kb_x) < 0.1:
 		kb_x = float(facing)
 	velocity = Vector2(signf(kb_x) * knockback_force, minf(-120.0, hit_dir.y * knockback_force))
 	
-	# Play Hit animation
-	if Sprite.sprite_frames.has_animation("Hit"):
-		Sprite.play("Hit")
-	elif Sprite.sprite_frames.has_animation("hit"):
-		Sprite.play("hit")
+	change_state(State.HIT)
 
 
 ## Restores player health up to MaxHealth and emits health_changed.
 func heal(amount: int) -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	Health = mini(MaxHealth, Health + amount)
 	print("Player Healed by ", amount, " -> Health: ", Health, " / ", MaxHealth)
@@ -395,10 +596,12 @@ func heal(amount: int) -> void:
 
 
 func die(is_void: bool = false):
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	
 	release_grapple()
+	_exit_dodge()
+	
 	IsDead = true
 	IsAttacking = false
 	is_hit_stunned = false
@@ -419,6 +622,7 @@ func die(is_void: bool = false):
 	if Sprite and Sprite.material is ShaderMaterial:
 		(Sprite.material as ShaderMaterial).set_shader_parameter("flash_modifier", 0.0)
 	
+	change_state(State.DEAD)
 	died.emit(is_void)
 	
 	# Clean up any active heal orbs in flight
@@ -426,10 +630,8 @@ func die(is_void: bool = false):
 		get_tree().call_group("heal_orbs", "queue_free")
 	
 	if is_void:
-		# Void death: short delay, no long death animation
 		get_tree().create_timer(void_death_delay).timeout.connect(_on_death_delay_timeout)
 	else:
-		# Combat death: play death animation if available, otherwise timer
 		if Sprite and Sprite.sprite_frames.has_animation("Death"):
 			Sprite.play("Death")
 		else:
@@ -438,14 +640,14 @@ func die(is_void: bool = false):
 
 ## Called when entering a void / KillZone area. Bypasses invincibility and prompts death flow.
 func take_void_damage() -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	die(true)
 
 
 ## Instantly kills the player (e.g. when landing on a lethal enemy). Bypasses invincibility and health.
 func die_instantly() -> void:
-	if IsDead:
+	if IsDead or current_state == State.DEAD:
 		return
 	die(false)
 
@@ -482,15 +684,25 @@ func restart_level() -> void:
 	
 	get_tree().call_deferred("reload_current_scene")
 
-#endregion
-
 
 func on_animation_finished():
-	# Attack animation finished
 	if Sprite.animation == "Attack1" or Sprite.animation == "Attack2":
 		IsAttacking = false
+		if hit_box:
+			hit_box.set_active(false)
+		if current_state == State.ATTACK:
+			if is_on_floor():
+				change_state(State.RUN if moveDirection != 0 else State.IDLE)
+			else:
+				change_state(State.FALL)
 	
-	# Death animation finished
+	elif Sprite.animation == "Dodge":
+		if current_state == State.DODGE:
+			if is_on_floor():
+				change_state(State.RUN if moveDirection != 0 else State.IDLE)
+			else:
+				change_state(State.FALL)
+	
 	elif Sprite.animation == "Death":
 		restart_level()
 
