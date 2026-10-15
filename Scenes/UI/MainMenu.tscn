@@ -1,0 +1,89 @@
+[gd_scene load_steps=7 format=3 uid="uid://cmain_menu"]
+
+[ext_resource type="Theme" uid="uid://cui_theme_main" path="res://Resources/ui_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://Scripts/UI/main_menu.gd" id="2_script"]
+[ext_resource type="PackedScene" uid="uid://cmenu_background" path="res://Scenes/UI/MenuBackground.tscn" id="3_bg"]
+[ext_resource type="Texture2D" uid="uid://irv52qhmhexg" path="res://Assets/UI/Humble Gift - Paper UI System v1.1/SpriteSheet/Plain Paper UI SpriteSheet.png" id="4_plain"]
+[ext_resource type="PackedScene" uid="uid://ctextured_button" path="res://Scenes/UI/TexturedButton.tscn" id="5_btn"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_plaque"]
+atlas = ExtResource("4_plain")
+region = Rect2(784, 656, 576, 144)
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="MenuBackground" parent="." instance=ExtResource("3_bg")]
+layout_mode = 1
+
+[node name="LogoPlaque" type="NinePatchRect" parent="."]
+modulate = Color(0.482353, 0.333333, 0.25098, 1)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -110.0
+offset_top = 18.0
+offset_right = 110.0
+offset_bottom = 60.0
+grow_horizontal = 2
+texture = SubResource("AtlasTexture_plaque")
+patch_margin_left = 50
+patch_margin_top = 15
+patch_margin_right = 50
+patch_margin_bottom = 15
+
+[node name="TitleLabel" type="Label" parent="LogoPlaque"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
+theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 14
+text = "Labyrinth Of TSS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ButtonContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -80.0
+offset_top = -22.0
+offset_right = 80.0
+offset_bottom = 86.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="NewGameButton" parent="ButtonContainer" instance=ExtResource("5_btn")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "New Game"
+button_text = "New Game"
+
+[node name="OptionsButton" parent="ButtonContainer" instance=ExtResource("5_btn")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Options"
+button_text = "Options"
+
+[node name="QuitButton" parent="ButtonContainer" instance=ExtResource("5_btn")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"
+button_text = "Quit"
