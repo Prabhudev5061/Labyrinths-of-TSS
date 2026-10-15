@@ -50,10 +50,10 @@ enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
 @export var orb_count: int = 5
 @export var custom_heal_per_orb: int = 0
 
-# Attack Active Frame Windows (0-based inclusive: start, end)
-@export_group("Attack Active Frames")
-@export var attack_active_frames: Vector2i = Vector2i(4, 7)
-@export var attack2_active_frames: Vector2i = Vector2i(4, 7)
+# Attack Options & Selection (0-based inclusive frame windows)
+@export_group("Attack Options")
+@export var attack_options: Array[AttackOption] = []
+@export var max_attack_repeats: int = 2
 
 # Hit Reaction & Feedback
 @export_group("Hit Reaction & Feedback")
@@ -77,6 +77,9 @@ var hit_stun_timer: float = 0.0
 var is_attacking: bool = false
 var _has_hit_current_swing: bool = false
 var attack_cooldown_timer: float = 0.0
+var current_attack_option: AttackOption = null
+var last_attack_name: String = ""
+var attack_repeat_count: int = 0
 var idle_timer: float = 0.0
 var wander_timer: float = 0.0
 var detect_timer: float = 0.0
@@ -91,6 +94,12 @@ func _ready() -> void:
 		get_parent().add_to_group("enemy")
 	
 	health = max_health
+	
+	if attack_options.is_empty():
+		attack_options = [
+			AttackOption.new("Attack", 60.0, 4, 7, 1.0, 0.0, 0.0, attack_cooldown),
+			AttackOption.new("Attack2", 40.0, 4, 7, 1.0, 0.0, 0.0, attack_cooldown)
+		]
 	
 	if hit_box:
 		hit_box.damage = attack_damage
@@ -247,6 +256,7 @@ func change_state(new_state: State) -> void:
 		State.ATTACK:
 			is_attacking = false
 			_has_hit_current_swing = false
+			current_attack_option = null
 			if hit_box:
 				hit_box.set_active(false)
 		State.HIT:
@@ -519,12 +529,29 @@ func _update_rays() -> void:
 func _start_attack() -> void:
 	is_attacking = true
 	_has_hit_current_swing = false
-	attack_cooldown_timer = attack_cooldown
 	if hit_box:
 		hit_box.set_active(false)
 	
-	var atk_anims = ["Attack", "Attack2"]
-	var anim = atk_anims[randi() % atk_anims.size()]
+	var dist: float = global_position.distance_to(player.global_position) if player and is_instance_valid(player) else 0.0
+	var opt: AttackOption = AttackPicker.pick(attack_options, last_attack_name, attack_repeat_count, dist, max_attack_repeats)
+	current_attack_option = opt
+	
+	var anim: String = "Attack"
+	if opt:
+		anim = opt.animation_name
+		if opt.animation_name == last_attack_name:
+			attack_repeat_count += 1
+		else:
+			last_attack_name = opt.animation_name
+			attack_repeat_count = 1
+		attack_cooldown_timer = opt.cooldown_after
+		if hit_box:
+			hit_box.damage = int(round(attack_damage * opt.damage_multiplier))
+	else:
+		attack_cooldown_timer = attack_cooldown
+		if hit_box:
+			hit_box.damage = attack_damage
+	
 	if enemysprite and enemysprite.sprite_frames.has_animation(anim):
 		enemysprite.play(anim)
 	elif enemysprite and enemysprite.sprite_frames.has_animation("Attack"):
@@ -534,13 +561,12 @@ func _start_attack() -> void:
 
 
 func _get_active_frames_for_anim(anim: String) -> Vector2i:
-	match anim:
-		"Attack":
-			return attack_active_frames
-		"Attack2":
-			return attack2_active_frames
-		_:
-			return Vector2i(-1, -1)
+	if current_attack_option != null and current_attack_option.animation_name == anim:
+		return Vector2i(current_attack_option.active_start, current_attack_option.active_end)
+	for opt in attack_options:
+		if opt != null and opt.animation_name == anim:
+			return Vector2i(opt.active_start, opt.active_end)
+	return Vector2i(-1, -1)
 
 
 func _update_attack_hitbox() -> void:
@@ -573,7 +599,15 @@ func _on_animation_changed() -> void:
 	if enemysprite == null:
 		return
 	var anim = enemysprite.animation
-	if anim not in ["Attack", "Attack2"]:
+	var is_atk = false
+	if current_attack_option != null and current_attack_option.animation_name == anim:
+		is_atk = true
+	else:
+		for opt in attack_options:
+			if opt != null and opt.animation_name == anim:
+				is_atk = true
+				break
+	if not is_atk:
 		is_attacking = false
 		_has_hit_current_swing = false
 		if hit_box:
@@ -660,7 +694,7 @@ func _on_animation_finished() -> void:
 				change_state(State.CHASE)
 			else:
 				change_state(State.IDLE)
-	elif anim in ["Attack", "Attack2"]:
+	elif anim in ["Attack", "Attack2"] or (current_attack_option != null and anim == current_attack_option.animation_name):
 		if current_state == State.ATTACK:
 			is_attacking = false
 			_has_hit_current_swing = false
