@@ -196,7 +196,11 @@ func _physics_process(delta: float) -> void:
 # FINITE STATE MACHINE (FSM)
 # ============================================================
 
+var _is_changing_state: bool = false
+
 func change_state(new_state: State) -> void:
+	if _is_changing_state:
+		return
 	if new_state == current_state:
 		return
 	
@@ -212,6 +216,7 @@ func change_state(new_state: State) -> void:
 	if current_state == State.DODGE and new_state not in [State.DEAD, State.IDLE, State.RUN, State.FALL]:
 		return
 	
+	_is_changing_state = true
 	var old_state = current_state
 	_exit_state(old_state)
 	
@@ -219,6 +224,7 @@ func change_state(new_state: State) -> void:
 	current_state = new_state
 	
 	_enter_state(current_state)
+	_is_changing_state = false
 	
 	if debug_state:
 		print("[Player FSM] ", get_state_name(old_state), " -> ", get_state_name(current_state))
@@ -306,7 +312,9 @@ func _exit_state(s: State) -> void:
 		State.DODGE:
 			_exit_dodge()
 		State.GRAPPLE:
-			release_grapple()
+			is_grappling = false
+			if grapple_control and grapple_control.has_method("retract"):
+				grapple_control.retract()
 
 
 func _update_state(s: State, delta: float) -> void:
@@ -430,7 +438,12 @@ func HandleGrapple(delta: float) -> void:
 		grapple_control.handle_grapple(delta)
 
 
+var _is_releasing_grapple: bool = false
+
 func release_grapple() -> void:
+	if _is_releasing_grapple:
+		return
+	_is_releasing_grapple = true
 	is_grappling = false
 	if grapple_control and grapple_control.has_method("retract"):
 		grapple_control.retract()
@@ -439,6 +452,7 @@ func release_grapple() -> void:
 			change_state(State.IDLE)
 		else:
 			change_state(State.FALL if velocity.y >= 0 else State.JUMP)
+	_is_releasing_grapple = false
 
 
 func HorizontalMovements():
