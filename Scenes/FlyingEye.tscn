@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://d3dxrphqxlfns"]
 
+[ext_resource type="Script" path="res://Scripts/FlyingEye.gd" id="1_flying_script"]
 [ext_resource type="Texture2D" uid="uid://dpojqiv7xxo56" path="res://Assets/Enemies/Flying eye/Attack.png" id="1_lam3g"]
 [ext_resource type="Texture2D" uid="uid://e0gy5carcn86" path="res://Assets/Enemies/Flying eye/Attack2.png" id="2_2xrg4"]
 [ext_resource type="Texture2D" uid="uid://bnbtsa7wxnx7d" path="res://Assets/Enemies/Flying eye/Attack3.png" id="3_05piv"]
@@ -188,7 +189,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5hom6")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack",
 "speed": 8.0
 }, {
@@ -217,7 +218,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_caff7")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack2",
 "speed": 8.0
 }, {
@@ -240,7 +241,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_oioix")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack3",
 "speed": 8.0
 }, {
@@ -257,7 +258,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3gia4")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Death",
 "speed": 8.0
 }, {
@@ -303,7 +304,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_vae0b")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Hit",
 "speed": 8.0
 }]
@@ -317,7 +318,8 @@ size = Vector2(39, 44)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nk8u2"]
 size = Vector2(20, 22)
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=1098672432]
+[node name="FlyingEye" type="CharacterBody2D" unique_id=1098672432]
+script = ExtResource("1_flying_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1788167844]
 sprite_frames = SubResource("SpriteFrames_a7f46")
@@ -331,6 +333,8 @@ shape = SubResource("RectangleShape2D_krwvc")
 
 [node name="HitBox" type="Area2D" parent="." unique_id=1468674661]
 script = ExtResource("7_kvobb")
+team = 1
+damage = 16
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox" unique_id=2020659098]
@@ -339,11 +343,15 @@ shape = SubResource("RectangleShape2D_vu3c0")
 
 [node name="HurtBox" type="Area2D" parent="." unique_id=168019983]
 script = ExtResource("8_ar5vy")
+team = 1
 metadata/_custom_type_script = "uid://d4jp3yj7lhnyi"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtBox" unique_id=272484000]
 position = Vector2(5, 3)
 shape = SubResource("RectangleShape2D_nk8u2")
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=182937401]
+position = Vector2(16, 0)
 
 [node name="DetectionRays" type="Node2D" parent="." unique_id=400867436]
 
