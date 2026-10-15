@@ -12,8 +12,10 @@ var quit_button: Button
 var _options_overlay: Control = null
 var _entrance_tween: Tween
 var _float_tween: Tween
+var _orig_plaque_y: float = 36.0
+var _orig_container_y: float = 107.0
 
-@onready var logo_plaque: NinePatchRect = $LogoPlaque
+@onready var logo_plaque: TextureRect = $LogoPlaque
 @onready var button_container: VBoxContainer = $ButtonContainer
 
 
@@ -43,8 +45,15 @@ func _ready() -> void:
 	if quit_button:
 		quit_button.pressed.connect(_on_quit_pressed)
 	
+	if logo_plaque:
+		_orig_plaque_y = logo_plaque.position.y
+	if button_container:
+		_orig_container_y = button_container.position.y
+	
 	if ui_animations_enabled:
 		_play_entrance_animations()
+	else:
+		_force_final_layout_state()
 		_start_logo_float()
 
 
@@ -64,24 +73,55 @@ func _play_entrance_animations() -> void:
 	_entrance_tween.tween_property(self, "modulate:a", 1.0, 0.25).set_ease(Tween.EASE_OUT)
 	
 	if logo_plaque:
-		var orig_y = 18.0
-		logo_plaque.position.y = orig_y - 25.0
+		logo_plaque.position.y = _orig_plaque_y - 15.0
 		logo_plaque.modulate.a = 0.0
-		_entrance_tween.tween_property(logo_plaque, "position:y", orig_y, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_entrance_tween.tween_property(logo_plaque, "modulate:a", 1.0, 0.3)
+		_entrance_tween.tween_property(logo_plaque, "position:y", _orig_plaque_y, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_entrance_tween.tween_property(logo_plaque, "modulate:a", 1.0, 0.25)
 	
 	if button_container:
+		button_container.position.y = _orig_container_y + 12.0
+		button_container.modulate.a = 0.0
+		_entrance_tween.tween_property(button_container, "position:y", _orig_container_y, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_entrance_tween.tween_property(button_container, "modulate:a", 1.0, 0.2)
+		
 		var buttons = button_container.get_children()
 		for i in range(buttons.size()):
 			var btn = buttons[i]
 			if btn is Control:
-				var target_pos_y = btn.position.y
-				btn.position.y = target_pos_y + 16.0
 				btn.modulate.a = 0.0
 				var b_tween = create_tween()
-				b_tween.tween_interval(0.1 + i * 0.07)
-				b_tween.tween_property(btn, "position:y", target_pos_y, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				b_tween.parallel().tween_property(btn, "modulate:a", 1.0, 0.2)
+				b_tween.tween_interval(0.08 + i * 0.06)
+				b_tween.tween_property(btn, "modulate:a", 1.0, 0.2)
+	
+	_entrance_tween.finished.connect(_on_entrance_finished)
+	
+	# Failsafe: After 1.5s, explicitly force all buttons to final state
+	get_tree().create_timer(1.5).timeout.connect(_on_failsafe_timeout)
+
+
+func _on_entrance_finished() -> void:
+	_force_final_layout_state()
+	_start_logo_float()
+
+
+func _on_failsafe_timeout() -> void:
+	_force_final_layout_state()
+
+
+func _force_final_layout_state() -> void:
+	modulate.a = 1.0
+	if logo_plaque and (_float_tween == null or not _float_tween.is_valid()):
+		logo_plaque.position.y = _orig_plaque_y
+		logo_plaque.modulate.a = 1.0
+	if button_container:
+		button_container.position.y = _orig_container_y
+		button_container.modulate.a = 1.0
+		for btn in button_container.get_children():
+			if btn is Control:
+				btn.modulate.a = 1.0
+				btn.visible = true
+	if new_game_button and is_inside_tree() and not get_viewport().gui_get_focus_owner():
+		new_game_button.grab_focus()
 
 
 func _start_logo_float() -> void:
@@ -89,10 +129,9 @@ func _start_logo_float() -> void:
 		_float_tween.kill()
 	if logo_plaque == null:
 		return
-	var base_y = 18.0
 	_float_tween = create_tween().set_loops()
-	_float_tween.tween_property(logo_plaque, "position:y", base_y - 3.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_float_tween.tween_property(logo_plaque, "position:y", base_y + 3.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_float_tween.tween_property(logo_plaque, "position:y", _orig_plaque_y - 2.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_float_tween.tween_property(logo_plaque, "position:y", _orig_plaque_y + 2.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _on_new_game_pressed() -> void:
