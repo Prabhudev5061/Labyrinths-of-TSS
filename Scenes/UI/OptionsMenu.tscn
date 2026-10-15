@@ -1,27 +1,13 @@
-[gd_scene load_steps=9 format=3 uid="uid://coptions_menu"]
+[gd_scene load_steps=6 format=3 uid="uid://coptions_menu"]
 
 [ext_resource type="Theme" uid="uid://cui_theme_main" path="res://Resources/ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://Scripts/UI/options_menu.gd" id="2_script"]
 [ext_resource type="PackedScene" uid="uid://cmenu_background" path="res://Scenes/UI/MenuBackground.tscn" id="3_bg"]
-[ext_resource type="Texture2D" uid="uid://ui00p2usp5m7" path="res://Assets/UI/Humble Gift - Paper UI System v1.1/SpriteSheet/Folding & Cutout Paper UI SpriteSheet.png" id="4_folding"]
+[ext_resource type="Script" path="res://Scripts/UI/arc_slider.gd" id="4_arc_slider"]
 [ext_resource type="PackedScene" uid="uid://ctext_button" path="res://Scenes/UI/TextButton.tscn" id="5_back_btn"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_slider_track"]
-atlas = ExtResource("4_folding")
-region = Rect2(3824, 3856, 224, 56)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_slider"]
-texture = SubResource("AtlasTexture_slider_track")
-texture_margin_left = 12.0
-texture_margin_top = 4.0
-texture_margin_right = 12.0
-texture_margin_bottom = 4.0
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_grabber"]
-atlas = ExtResource("4_folding")
-region = Rect2(4064, 3796, 80, 116)
-
 [node name="OptionsMenu" type="Control"]
+process_mode = 3
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,9 +26,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -70.0
-offset_top = 22.0
+offset_top = 18.0
 offset_right = 70.0
-offset_bottom = 50.0
+offset_bottom = 46.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
 theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
@@ -52,94 +38,99 @@ text = "Options"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ControlsContainer" type="VBoxContainer" parent="."]
+[node name="RowsContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -100.0
-offset_top = -36.0
-offset_right = 100.0
-offset_bottom = 54.0
+offset_left = -60.0
+offset_top = -68.0
+offset_right = 60.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 4
 
-[node name="MusicRow" type="VBoxContainer" parent="ControlsContainer"]
+[node name="MusicButton" type="Button" parent="RowsContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 22)
 layout_mode = 2
-theme_override_constants/separation = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
+theme_override_colors/font_focus_color = Color(1, 0.96, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 0.96, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "  Music"
+flat = true
+alignment = 1
 
-[node name="HeaderHBox" type="HBoxContainer" parent="ControlsContainer/MusicRow"]
+[node name="SFXButton" type="Button" parent="RowsContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 22)
 layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
+theme_override_colors/font_focus_color = Color(1, 0.96, 0.8, 1)
+theme_override_colors/font_hover_color = Color(1, 0.96, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "  Sound FX"
+flat = true
+alignment = 1
 
-[node name="Label" type="Label" parent="ControlsContainer/MusicRow/HeaderHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="SliderContainer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -80.0
+offset_top = -5.0
+offset_right = 80.0
+offset_bottom = 85.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ArcSlider" type="Control" parent="SliderContainer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 2
+script = ExtResource("4_arc_slider")
+radius = 58.0
+track_width = 5.0
+knob_radius = 6.0
+start_angle_deg = 145.0
+end_angle_deg = 35.0
+
+[node name="PercentageLabel" type="Label" parent="SliderContainer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = -14.0
+offset_right = 60.0
+offset_bottom = 4.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
 theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
 theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 12
-text = "[Music]"
-
-[node name="MusicValueLabel" type="Label" parent="ControlsContainer/MusicRow/HeaderHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
-theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 12
-text = "100%"
-horizontal_alignment = 2
-
-[node name="MusicSlider" type="HSlider" parent="ControlsContainer/MusicRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 16)
-layout_mode = 2
-theme_override_icons/grabber = SubResource("AtlasTexture_grabber")
-theme_override_icons/grabber_highlight = SubResource("AtlasTexture_grabber")
-theme_override_styles/slider = SubResource("StyleBoxTexture_slider")
-max_value = 1.0
-step = 0.05
-value = 1.0
-
-[node name="SFXRow" type="VBoxContainer" parent="ControlsContainer"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="HeaderHBox" type="HBoxContainer" parent="ControlsContainer/SFXRow"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="ControlsContainer/SFXRow/HeaderHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
-theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 12
-text = "[Sound FX]"
-
-[node name="SFXValueLabel" type="Label" parent="ControlsContainer/SFXRow/HeaderHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.972549, 0.870588, 0.54902, 1)
-theme_override_colors/font_outline_color = Color(0.227451, 0.12549, 0.062745, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 12
-text = "100%"
-horizontal_alignment = 2
-
-[node name="SFXSlider" type="HSlider" parent="ControlsContainer/SFXRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 16)
-layout_mode = 2
-theme_override_icons/grabber = SubResource("AtlasTexture_grabber")
-theme_override_icons/grabber_highlight = SubResource("AtlasTexture_grabber")
-theme_override_styles/slider = SubResource("StyleBoxTexture_slider")
-max_value = 1.0
-step = 0.05
-value = 1.0
+theme_override_font_sizes/font_size = 11
+text = "music 100%"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="BackButton" parent="." instance=ExtResource("5_back_btn")]
 unique_name_in_owner = true
@@ -150,9 +141,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -40.0
-offset_top = -46.0
+offset_top = -42.0
 offset_right = 40.0
-offset_bottom = -22.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 0
 text = "Back"

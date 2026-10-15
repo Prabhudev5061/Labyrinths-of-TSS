@@ -3,42 +3,156 @@ extends Control
 
 signal closed
 
-@onready var music_slider: HSlider = %MusicSlider
-@onready var sfx_slider: HSlider = %SFXSlider
-@onready var music_label: Label = %MusicValueLabel
-@onready var sfx_label: Label = %SFXValueLabel
+enum BusType { NONE, MUSIC, SFX }
+
+@onready var music_button: Button = %MusicButton
+@onready var sfx_button: Button = %SFXButton
+@onready var arc_slider: Control = %ArcSlider
+@onready var percentage_label: Label = %PercentageLabel
 @onready var back_button: Button = %BackButton
+@onready var slider_container: Control = $SliderContainer
+
+var _selected_bus: BusType = BusType.MUSIC
+var _note_icon: Texture2D
+var _speaker_icon: Texture2D
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _ready() -> void:
-	# Load current volumes from Settings autoload
-	var music_val = Settings.music_volume if Engine.has_singleton("Settings") or "Settings" in get_tree().root else 1.0
-	if has_node("/root/Settings"):
-		music_val = get_node("/root/Settings").music_volume
+	_load_icons()
 	
-	var sfx_val = 1.0
-	if has_node("/root/Settings"):
-		sfx_val = get_node("/root/Settings").sfx_volume
+	if music_button:
+		music_button.pressed.connect(func(): _select_bus(BusType.MUSIC))
+		music_button.focus_entered.connect(func(): _select_bus(BusType.MUSIC))
+		music_button.gui_input.connect(_on_row_gui_input)
+		if _note_icon:
+			music_button.icon = _note_icon
+			music_button.expand_icon = true
 	
-	if music_slider:
-		music_slider.value = music_val
-		music_slider.value_changed.connect(_on_music_value_changed)
-		music_slider.drag_ended.connect(_on_music_drag_ended)
+	if sfx_button:
+		sfx_button.pressed.connect(func(): _select_bus(BusType.SFX))
+		sfx_button.focus_entered.connect(func(): _select_bus(BusType.SFX))
+		sfx_button.gui_input.connect(_on_row_gui_input)
+		if _speaker_icon:
+			sfx_button.icon = _speaker_icon
+			sfx_button.expand_icon = true
 	
-	if sfx_slider:
-		sfx_slider.value = sfx_val
-		sfx_slider.value_changed.connect(_on_sfx_value_changed)
-		sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
-	
-	_update_labels()
+	if arc_slider:
+		arc_slider.value_changed.connect(_on_slider_value_changed)
+		arc_slider.drag_ended.connect(_on_slider_drag_ended)
 	
 	if back_button:
 		back_button.pressed.connect(_on_back_pressed)
-		# Start focus on music slider or back button
-		if music_slider:
-			music_slider.call_deferred("grab_focus")
-		else:
-			back_button.call_deferred("grab_focus")
+		if back_button.has_signal("button_clicked"):
+			back_button.connect("button_clicked", _on_back_pressed)
+	
+	# Select Music by default on open
+	_select_bus(BusType.MUSIC)
+	if music_button:
+		music_button.call_deferred("grab_focus")
+
+
+func _load_icons() -> void:
+	_note_icon = _load_texture("res://Assets/UI/note_icon.png")
+	_speaker_icon = _load_texture("res://Assets/UI/speaker_icon.png")
+
+
+func _load_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res = load(path)
+		if res is Texture2D:
+			return res
+	var global_p = ProjectSettings.globalize_path(path)
+	var img = Image.load_from_file(global_p)
+	if img != null and not img.is_empty():
+		return ImageTexture.create_from_image(img)
+	return null
+
+
+func _select_bus(bus: BusType) -> void:
+	_selected_bus = bus
+	
+	if slider_container:
+		slider_container.visible = (_selected_bus != BusType.NONE)
+	
+	var cur_val: float = 1.0
+	var settings = get_node_or_null("/root/Settings")
+	
+	if _selected_bus == BusType.MUSIC:
+		if settings:
+			cur_val = settings.music_volume
+		_highlight_button(music_button, true)
+		_highlight_button(sfx_button, false)
+	elif _selected_bus == BusType.SFX:
+		if settings:
+			cur_val = settings.sfx_volume
+		_highlight_button(music_button, false)
+		_highlight_button(sfx_button, true)
+	
+	if arc_slider:
+		arc_slider.value = cur_val
+	
+	_update_percentage_label(cur_val)
+
+
+func _highlight_button(btn: Button, active: bool) -> void:
+	if btn == null:
+		return
+	if active:
+		btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88, 1.0))
+		btn.modulate = Color(1.15, 1.15, 1.1, 1.0)
+	else:
+		btn.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48, 0.9))
+		btn.modulate = Color(0.9, 0.9, 0.9, 0.8)
+
+
+func _on_slider_value_changed(val: float) -> void:
+	var settings = get_node_or_null("/root/Settings")
+	if _selected_bus == BusType.MUSIC:
+		if settings:
+			settings.set_music_volume(val)
+	elif _selected_bus == BusType.SFX:
+		if settings:
+			settings.set_sfx_volume(val)
+	
+	_update_percentage_label(val)
+
+
+func _on_slider_drag_ended(changed: bool) -> void:
+	if changed and _selected_bus == BusType.SFX:
+		# sfx_test: Hook for preview sound when Sound FX knob is released
+		# SoundManager.play_sfx("test_blip")
+		pass
+
+
+func _update_percentage_label(val: float) -> void:
+	if percentage_label == null:
+		return
+	
+	var pct = int(round(val * 100.0))
+	var bus_name = "music" if _selected_bus == BusType.MUSIC else "sound fx"
+	
+	if pct <= 0:
+		percentage_label.text = "%s Mute" % bus_name
+	else:
+		percentage_label.text = "%s %d%%" % [bus_name, pct]
+
+
+func _on_row_gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		if event.is_action_pressed("ui_left") or event.keycode == KEY_LEFT:
+			if arc_slider:
+				arc_slider.value -= arc_slider.step
+				_on_slider_drag_ended(true)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_right") or event.keycode == KEY_RIGHT:
+			if arc_slider:
+				arc_slider.value += arc_slider.step
+				_on_slider_drag_ended(true)
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -47,40 +161,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
 		_on_back_pressed()
-
-
-func _on_music_value_changed(val: float) -> void:
-	if has_node("/root/Settings"):
-		get_node("/root/Settings").set_music_volume(val)
-	_update_labels()
-
-
-func _on_music_drag_ended(value_changed: bool) -> void:
-	if value_changed:
-		# AUDIO HOOK: play preview audio blip on music adjustment
-		pass
-
-
-func _on_sfx_value_changed(val: float) -> void:
-	if has_node("/root/Settings"):
-		get_node("/root/Settings").set_sfx_volume(val)
-	_update_labels()
-
-
-func _on_sfx_drag_ended(value_changed: bool) -> void:
-	if value_changed:
-		# AUDIO HOOK: play preview audio blip when sfx slider released
-		# SoundManager.play_sfx("sfx_test_blip")
-		pass
-
-
-func _update_labels() -> void:
-	if music_label and music_slider:
-		var pct = int(round(music_slider.value * 100.0))
-		music_label.text = str(pct) + "%" if pct > 0 else "Mute"
-	if sfx_label and sfx_slider:
-		var pct = int(round(sfx_slider.value * 100.0))
-		sfx_label.text = str(pct) + "%" if pct > 0 else "Mute"
 
 
 func _on_back_pressed() -> void:
