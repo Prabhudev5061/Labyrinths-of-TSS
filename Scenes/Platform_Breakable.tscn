@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cf6y2v8platform_b"]
 
-[ext_resource type="Script" uid="uid://breakable_plat_script" path="res://Scripts/breakable_platform.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cnondysa7glu" path="res://Scripts/breakable_platform.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bhikvyxq1iyss" path="res://Assets/World/stringstar fields/tileset.png" id="2_texture"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_plat"]

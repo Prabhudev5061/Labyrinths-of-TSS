@@ -3,6 +3,7 @@ class_name MovingPlatform
 extends AnimatableBody2D
 
 enum Axis { HORIZONTAL, VERTICAL }
+enum Direction { RIGHT = 0, LEFT = 1, UP = 2, DOWN = 3 }
 
 @export_group("Movement Configuration")
 @export var axis: Axis = Axis.HORIZONTAL:
@@ -10,7 +11,15 @@ enum Axis { HORIZONTAL, VERTICAL }
 		axis = val
 		queue_redraw()
 
-## Total distance traveled between extreme endpoints. The placed editor position is the exact midpoint.
+## Direction of travel starting from the placed position.
+## For HORIZONTAL: RIGHT (default) or LEFT.
+## For VERTICAL: UP (default) or DOWN.
+@export var direction: Direction = Direction.RIGHT:
+	set(val):
+		direction = val
+		queue_redraw()
+
+## Total distance traveled between the placed START position and the END position.
 @export var travel_distance: float = 100.0:
 	set(val):
 		travel_distance = maxf(0.0, val)
@@ -35,6 +44,25 @@ enum Axis { HORIZONTAL, VERTICAL }
 ## Safety factor applied to player's maximum jump reach (e.g. 0.8 = 80% of max jump reach).
 @export_range(0.1, 1.0) var jump_safety_margin: float = 0.8
 
+@export_group("Editor Preview")
+## Color used for the START marker and start ghost outline.
+@export var preview_start_color: Color = Color(0.2, 0.9, 0.3, 0.85):
+	set(val):
+		preview_start_color = val
+		queue_redraw()
+
+## Color used for the END marker, path arrowheads, and end ghost outline.
+@export var preview_end_color: Color = Color(0.95, 0.25, 0.25, 0.85):
+	set(val):
+		preview_end_color = val
+		queue_redraw()
+
+## If true, draws START, END, and distance labels in the editor and debug view.
+@export var show_preview_labels: bool = true:
+	set(val):
+		show_preview_labels = val
+		queue_redraw()
+
 @export_group("Debug")
 ## If true, renders the travel path in-game. (In editor, preview is always active).
 @export var debug_draw: bool = false:
@@ -42,9 +70,9 @@ enum Axis { HORIZONTAL, VERTICAL }
 		debug_draw = val
 		queue_redraw()
 
-var _midpoint: Vector2 = Vector2.ZERO
+var _start_position: Vector2 = Vector2.ZERO
 var _time_elapsed: float = 0.0
-var _initialized_midpoint: bool = false
+var _initialized_start: bool = false
 
 
 func _ready() -> void:
@@ -52,39 +80,46 @@ func _ready() -> void:
 	sync_to_physics = true
 	
 	if not Engine.is_editor_hint():
-		_midpoint = global_position
-		_initialized_midpoint = true
+		_start_position = global_position
+		_initialized_start = true
 		
 		if auto_fit_to_player_jump:
 			_apply_auto_fit()
 		
 		# Position platform according to initial phase offset
-		global_position = _midpoint + _compute_offset(0.0)
+		global_position = _start_position + _compute_offset(0.0)
 	else:
-		_midpoint = global_position
-		_initialized_midpoint = true
+		_start_position = global_position
+		_initialized_start = true
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
-		if global_position != _midpoint:
-			_midpoint = global_position
+		if global_position != _start_position:
+			_start_position = global_position
 			queue_redraw()
 		return
 	
-	if not _initialized_midpoint:
-		_midpoint = global_position
-		_initialized_midpoint = true
+	if not _initialized_start:
+		_start_position = global_position
+		_initialized_start = true
 	
 	_time_elapsed += delta
 	var offset = _compute_offset(_time_elapsed)
-	global_position = _midpoint + offset
+	global_position = _start_position + offset
 
 
-## Calculates current displacement offset from the midpoint based on elapsed time.
+## Returns the normalized movement vector based on axis and direction.
+func get_travel_vector() -> Vector2:
+	if axis == Axis.HORIZONTAL:
+		return Vector2.LEFT if direction == Direction.LEFT else Vector2.RIGHT
+	else:
+		return Vector2.DOWN if direction == Direction.DOWN else Vector2.UP
+
+
+## Calculates current displacement offset from the START position based on elapsed time.
 func _compute_offset(time: float) -> Vector2:
-	var half_distance = travel_distance * 0.5
-	if half_distance <= 0.001:
+	if travel_distance <= 0.001:
 		return Vector2.ZERO
 	
 	var move_duration: float
@@ -101,34 +136,31 @@ func _compute_offset(time: float) -> Vector2:
 	if effective_time < 0.0:
 		effective_time += total_period
 	
-	var progress: float = 0.0 # -1.0 to +1.0 relative to midpoint
+	var progress: float = 0.0 # 0.0 at START, 1.0 at END
 	
 	if effective_time < move_duration:
-		# Moving from -half to +half
+		# Moving from START (0.0) to END (1.0)
 		var t = effective_time / move_duration
-		var eased = 0.5 * (1.0 - cos(PI * t)) # Smooth sinusoidal ease in/out
-		progress = -1.0 + 2.0 * eased
+		progress = 0.5 * (1.0 - cos(PI * t)) # Smooth sinusoidal ease in/out
 	elif effective_time < move_duration + end_pause:
-		# Paused at +half
+		# Paused at END
 		progress = 1.0
 	elif effective_time < 2.0 * move_duration + end_pause:
-		# Moving from +half to -half
+		# Moving from END (1.0) back to START (0.0)
 		var t = (effective_time - move_duration - end_pause) / move_duration
-		var eased = 0.5 * (1.0 - cos(PI * t))
-		progress = 1.0 - 2.0 * eased
+		progress = 1.0 - 0.5 * (1.0 - cos(PI * t))
 	else:
-		# Paused at -half
-		progress = -1.0
+		# Paused at START
+		progress = 0.0
 	
-	var dir = Vector2.RIGHT if axis == Axis.HORIZONTAL else Vector2.DOWN
-	return dir * (progress * half_distance)
+	return get_travel_vector() * (progress * travel_distance)
 
 
 ## Instantly resets platform to initial state and initial phase position.
 func reset() -> void:
 	_time_elapsed = 0.0
-	if _initialized_midpoint:
-		global_position = _midpoint + _compute_offset(0.0)
+	if _initialized_start:
+		global_position = _start_position + _compute_offset(0.0)
 
 
 ## Computes player jump metrics from Player scene or runtime player node.
@@ -180,18 +212,62 @@ func _draw() -> void:
 	if not Engine.is_editor_hint() and not debug_draw:
 		return
 	
-	var half_distance = travel_distance * 0.5
-	var dir = Vector2.RIGHT if axis == Axis.HORIZONTAL else Vector2.DOWN
-	var start_pt = -dir * half_distance
-	var end_pt = dir * half_distance
+	var travel_vec = get_travel_vector()
+	var travel_disp = travel_vec * travel_distance
 	
-	# Draw travel path line
-	var line_color = Color(0.2, 0.8, 1.0, 0.8) if axis == Axis.HORIZONTAL else Color(1.0, 0.6, 0.2, 0.8)
-	draw_line(start_pt, end_pt, line_color, 2.0)
+	# Local space anchor: in editor platform is at rest position; in-game adjust for motion
+	var local_rest = Vector2.ZERO
+	if not Engine.is_editor_hint() and _initialized_start:
+		local_rest = _start_position - global_position
 	
-	# Draw endpoint markers
-	draw_circle(start_pt, 3.0, line_color)
-	draw_circle(end_pt, 3.0, line_color)
+	var start_pt = local_rest
+	var end_pt = local_rest + travel_disp
 	
-	# Draw midpoint marker
-	draw_circle(Vector2.ZERO, 2.0, Color.WHITE)
+	# 1. Draw collision ghost outlines at START and END
+	var col_rect = _get_collision_rect()
+	var start_rect = Rect2(start_pt + col_rect.position, col_rect.size)
+	var end_rect = Rect2(end_pt + col_rect.position, col_rect.size)
+	
+	draw_rect(start_rect, preview_start_color * Color(1, 1, 1, 0.4), false, 1.5)
+	draw_rect(end_rect, preview_end_color * Color(1, 1, 1, 0.4), false, 1.5)
+	
+	# 2. Draw path line with travel direction color
+	var path_color = Color(0.2, 0.8, 1.0, 0.85) if axis == Axis.HORIZONTAL else Color(1.0, 0.65, 0.2, 0.85)
+	draw_line(start_pt, end_pt, path_color, 2.0)
+	
+	# 3. Arrowheads at END pointing in travel direction
+	if travel_distance > 10.0:
+		var arrow_size: float = 6.0
+		var back_dir = -travel_vec
+		var normal = Vector2(-back_dir.y, back_dir.x)
+		var p1 = end_pt + (back_dir * arrow_size) + (normal * arrow_size * 0.6)
+		var p2 = end_pt + (back_dir * arrow_size) - (normal * arrow_size * 0.6)
+		draw_line(end_pt, p1, preview_end_color, 2.0)
+		draw_line(end_pt, p2, preview_end_color, 2.0)
+	
+	# 4. START and END circular markers
+	draw_circle(start_pt, 4.0, preview_start_color)
+	draw_circle(end_pt, 4.0, preview_end_color)
+	
+	# 5. Labels (START, END, distance in px)
+	if show_preview_labels:
+		var font = ThemeDB.fallback_font
+		if font != null:
+			var label_offset_y = -8.0 if travel_vec.y >= 0.0 else 16.0
+			draw_string(font, start_pt + Vector2(-16, label_offset_y), "START", HORIZONTAL_ALIGNMENT_CENTER, 32, 10, preview_start_color)
+			draw_string(font, end_pt + Vector2(-16, label_offset_y), "END", HORIZONTAL_ALIGNMENT_CENTER, 32, 10, preview_end_color)
+			
+			var mid_pt = (start_pt + end_pt) * 0.5
+			var dist_text = str(roundi(travel_distance)) + " px"
+			var dist_offset = Vector2(8, 4) if axis == Axis.VERTICAL else Vector2(-25, 14)
+			draw_string(font, mid_pt + dist_offset, dist_text, HORIZONTAL_ALIGNMENT_CENTER, 50, 10, Color(1, 1, 1, 0.95))
+
+
+func _get_collision_rect() -> Rect2:
+	for child in get_children():
+		if child is CollisionShape2D and child.shape is RectangleShape2D:
+			var cs = child as CollisionShape2D
+			var rect_shape = cs.shape as RectangleShape2D
+			var s = rect_shape.size
+			return Rect2(cs.position - s * 0.5, s)
+	return Rect2(-24, -4, 48, 8)

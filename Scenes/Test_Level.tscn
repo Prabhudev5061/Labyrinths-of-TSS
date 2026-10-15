@@ -315,10 +315,10 @@ position = Vector2(258, 75)
 position = Vector2(536, 120)
 
 [node name="Platform_Horizontal" parent="." unique_id=441857549 instance=ExtResource("13_w8y3q")]
-position = Vector2(1123, 196)
+position = Vector2(1073, 196)
 
 [node name="Platform_Vertical" parent="." unique_id=724448399 instance=ExtResource("14_6xgie")]
-position = Vector2(1217, 195)
+position = Vector2(1217, 225)
 
 [node name="Platform_Breakable" parent="." unique_id=443821727 instance=ExtResource("15_cqlqb")]
 position = Vector2(1295, 195)
