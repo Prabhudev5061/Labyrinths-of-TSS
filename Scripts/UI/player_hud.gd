@@ -3,6 +3,8 @@ extends Control
 
 enum PortraitMode { HEAD, HEART }
 
+@export var ui_animations_enabled: bool = true
+
 @export_group("Portrait Settings")
 @export var portrait_mode: PortraitMode = PortraitMode.HEAD:
 	set(val):
@@ -25,16 +27,20 @@ enum PortraitMode { HEAD, HEART }
 			coin_icon.scale = val
 
 @onready var health_bar: ProgressBar = %HealthBar
+@onready var ghost_bar: ProgressBar = %GhostBar
 @onready var portrait_rect: TextureRect = %PortraitTexture
 @onready var frame_rect: TextureRect = %FrameTexture
 @onready var coin_icon: AnimatedSprite2D = %CoinIcon
 @onready var coin_label: Label = %CoinLabel
+@onready var coin_icon_container: Control = %CoinIconContainer
 
 var _player: Node = null
 var _health_tween: Tween
+var _ghost_tween: Tween
 var _flash_tween: Tween
 var _portrait_tween: Tween
 var _heartbeat_tween: Tween
+var _pulse_tween: Tween
 var _previous_health: int = -1
 
 var _current_coins: int = 0
@@ -67,8 +73,12 @@ func _exit_tree() -> void:
 		_portrait_tween.kill()
 	if _health_tween and _health_tween.is_valid():
 		_health_tween.kill()
+	if _ghost_tween and _ghost_tween.is_valid():
+		_ghost_tween.kill()
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
+	if _pulse_tween and _pulse_tween.is_valid():
+		_pulse_tween.kill()
 	
 	if _player != null and is_instance_valid(_player):
 		if _player.has_signal("health_changed") and _player.health_changed.is_connected(_on_health_changed):
@@ -113,7 +123,8 @@ func _apply_portrait_mode() -> void:
 		portrait_rect.texture = _head_atlas
 	elif portrait_mode == PortraitMode.HEART:
 		portrait_rect.texture = _get_heart_texture()
-		_start_heartbeat()
+		if ui_animations_enabled:
+			_start_heartbeat()
 
 
 func _start_heartbeat() -> void:
@@ -121,14 +132,11 @@ func _start_heartbeat() -> void:
 		_heartbeat_tween.kill()
 	_heartbeat_tween = create_tween().set_loops()
 	var base_dur = 0.8 / max(heartbeat_speed, 0.1)
-	# Primary pulse (lub)
 	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE * heartbeat_strength, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	# Secondary pulse (dub)
 	var secondary_strength = 1.0 + (heartbeat_strength - 1.0) * 0.5
 	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE * secondary_strength, base_dur * 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	# Rest between beats
 	_heartbeat_tween.tween_interval(base_dur * 0.45)
 
 
@@ -152,11 +160,22 @@ func _setup_coins() -> void:
 
 
 func _on_coin_collected(collected: int, total: int) -> void:
+	if ui_animations_enabled and collected > _current_coins:
+		_pop_coin_icon()
 	_update_coins(collected, total)
+
+
+func _pop_coin_icon() -> void:
+	if coin_icon_container:
+		coin_icon_container.pivot_offset = coin_icon_container.size / 2.0
+		var t = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_property(coin_icon_container, "scale", Vector2(1.35, 1.35), 0.1)
+		t.tween_property(coin_icon_container, "scale", Vector2.ONE, 0.15)
 
 
 func _on_secret_found(_buff_type: int) -> void:
 	_flash_heal()
+	_spawn_heal_sparkle()
 
 
 func _update_coins(collected: int, total: int) -> void:
@@ -220,7 +239,11 @@ func _set_health_immediate(current: int, max_health: int) -> void:
 	if health_bar:
 		health_bar.max_value = max_health
 		health_bar.value = current
+	if ghost_bar:
+		ghost_bar.max_value = max_health
+		ghost_bar.value = current
 	_previous_health = current
+	_check_low_health_pulse(current, max_health)
 
 
 func _on_health_changed(current_health: int, max_health: int) -> void:
@@ -228,19 +251,51 @@ func _on_health_changed(current_health: int, max_health: int) -> void:
 		return
 	
 	health_bar.max_value = max_health
+	if ghost_bar:
+		ghost_bar.max_value = max_health
 	
-	if _health_tween and _health_tween.is_valid():
-		_health_tween.kill()
-	_health_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_health_tween.tween_property(health_bar, "value", float(current_health), 0.2)
+	if ui_animations_enabled:
+		if _health_tween and _health_tween.is_valid():
+			_health_tween.kill()
+		_health_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_health_tween.tween_property(health_bar, "value", float(current_health), 0.15)
+		
+		if _previous_health != -1:
+			if current_health < _previous_health:
+				# Damage: ghost bar trails behind and then catches up
+				if _ghost_tween and _ghost_tween.is_valid():
+					_ghost_tween.kill()
+				_ghost_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				_ghost_tween.tween_interval(0.25)
+				_ghost_tween.tween_property(ghost_bar, "value", float(current_health), 0.35)
+				_flash_damage()
+			elif current_health > _previous_health:
+				# Heal: ghost bar immediately matches, green sparkle
+				if ghost_bar:
+					ghost_bar.value = current_health
+				_flash_heal()
+				_spawn_heal_sparkle()
+	else:
+		health_bar.value = current_health
+		if ghost_bar:
+			ghost_bar.value = current_health
 	
-	if _previous_health != -1:
-		if current_health < _previous_health:
-			_flash_damage()
-		elif current_health > _previous_health:
-			_flash_heal()
-	
+	_check_low_health_pulse(current_health, max_health)
 	_previous_health = current_health
+
+
+func _check_low_health_pulse(current: int, max_h: int) -> void:
+	var is_low = (max_h > 0 and float(current) / float(max_h) <= 0.25 and current > 0)
+	if is_low and ui_animations_enabled:
+		if _pulse_tween == null or not _pulse_tween.is_valid():
+			_pulse_tween = create_tween().set_loops()
+			_pulse_tween.tween_property(health_bar, "modulate", Color(1.35, 0.45, 0.45, 1.0), 0.55).set_trans(Tween.TRANS_SINE)
+			_pulse_tween.tween_property(health_bar, "modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_SINE)
+	else:
+		if _pulse_tween and _pulse_tween.is_valid():
+			_pulse_tween.kill()
+			if health_bar:
+				health_bar.modulate = Color.WHITE
 
 
 func _flash_damage() -> void:
@@ -274,3 +329,10 @@ func _flash_heal() -> void:
 		_portrait_tween = create_tween()
 		portrait_rect.modulate = Color(0.6, 2.0, 0.6, 1.0)
 		_portrait_tween.tween_property(portrait_rect, "modulate", Color.WHITE, 0.25)
+
+
+func _spawn_heal_sparkle() -> void:
+	var ce = get_node_or_null("/root/CombatEffects")
+	if ce and health_bar:
+		var spawn_pos = health_bar.global_position + Vector2(health_bar.size.x * (float(health_bar.value) / float(max(health_bar.max_value, 1.0))), health_bar.size.y / 2.0)
+		ce.spawn_pickup_burst(self, spawn_pos, Color(0.35, 1.0, 0.45, 1.0), Color(0.85, 1.0, 0.85, 1.0))
