@@ -50,6 +50,10 @@ enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
 @export var orb_count: int = 5
 @export var custom_heal_per_orb: int = 0
 
+@export_group("Balance Integration")
+@export var use_balance_table: bool = true
+@export var balance_resource: Resource = null
+
 # Attack Options & Selection (0-based inclusive frame windows)
 @export_group("Attack Options")
 @export var attack_options: Array[AttackOption] = []
@@ -88,10 +92,21 @@ var facing: int = 1 # 1 = right, -1 = left
 var player: Node2D = null
 
 
+const EnemyBalanceScript = preload("res://Scripts/enemy_balance.gd")
+
 func _ready() -> void:
 	add_to_group("enemy")
 	if get_parent():
 		get_parent().add_to_group("enemy")
+	
+	if use_balance_table:
+		var bal = balance_resource if balance_resource != null else EnemyBalanceScript.get_default_balance()
+		if bal != null:
+			var stats = bal.get_enemy_stats("mushroom")
+			max_health = stats["max_health"]
+			attack_damage = stats["attack_damage"]
+			heal_amount = stats["heal_amount"]
+			orb_count = stats["orb_count"]
 	
 	health = max_health
 	

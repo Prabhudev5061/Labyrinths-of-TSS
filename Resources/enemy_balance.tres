@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyBalance" load_steps=2 format=3 uid="uid://dmv7balance001"]
+
+[ext_resource type="Script" path="res://Scripts/enemy_balance.gd" id="1_bal"]
+
+[resource]
+script = ExtResource("1_bal")
+damage_multiplier = 1.0
+health_multiplier = 1.0
+heal_multiplier = 1.0
+skeleton_health = 80
+skeleton_damage = 18
+skeleton_heal = 8
+skeleton_orbs = 4
+mushroom_health = 50
+mushroom_damage = 14
+mushroom_heal = 6
+mushroom_orbs = 3
+jumppad_health = 30
+jumppad_damage = 15
+jumppad_heal = 6
+jumppad_orbs = 3
+goblin_health = 60
+goblin_damage = 12
+goblin_heal = 0
+goblin_orbs = 0
+flyingeye_melee_health = 40
+flyingeye_melee_damage = 16
+flyingeye_melee_heal = 5
+flyingeye_melee_orbs = 5
+flyingeye_proj_health = 40
+flyingeye_proj_damage = 15
+flyingeye_proj_heal = 5
+flyingeye_proj_orbs = 5

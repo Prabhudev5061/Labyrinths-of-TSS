@@ -27,6 +27,10 @@ enum State { IDLE, ATTACK, HIT, DEAD }
 @export var orb_count: int = 5
 @export var custom_heal_per_orb: int = 0
 
+@export_group("Balance Integration")
+@export var use_balance_table: bool = true
+@export var balance_resource: Resource = null
+
 # Hit Reaction & Feedback
 @export_group("Hit Reaction & Feedback")
 @export var hit_stun_duration: float = 0.25
@@ -59,10 +63,22 @@ var player: Node2D = null
 var JumpPadVelocity: float = -424.26
 
 
+const EnemyBalanceScript = preload("res://Scripts/enemy_balance.gd")
+
 func _ready() -> void:
 	add_to_group("enemy")
 	if get_parent():
 		get_parent().add_to_group("enemy")
+	
+	if use_balance_table:
+		var bal = balance_resource if balance_resource != null else EnemyBalanceScript.get_default_balance()
+		if bal != null:
+			var stats = bal.get_enemy_stats("jumppadenemy")
+			MaxHealth = stats["max_health"]
+			if hit_box:
+				hit_box.damage = stats["attack_damage"]
+			heal_amount = stats["heal_amount"]
+			orb_count = stats["orb_count"]
 	
 	Health = MaxHealth
 	JumpPadVelocity = -sqrt(2.0 * gravity * jump_pad_height)
