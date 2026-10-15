@@ -28,10 +28,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = SubResource("AtlasTexture_bg")
-patch_margin_left = 120
-patch_margin_top = 120
-patch_margin_right = 120
-patch_margin_bottom = 120
+patch_margin_left = 60
+patch_margin_top = 40
+patch_margin_right = 60
+patch_margin_bottom = 40
 
 [node name="CenterCircle" type="TextureRect" parent="."]
 modulate = Color(0.984314, 0.741176, 0.572549, 1)

@@ -99,6 +99,22 @@ func _on_focus_entered() -> void:
 	# SoundManager.play_sfx("button_hover")
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_VISIBILITY_CHANGED:
+		if disabled or not is_visible_in_tree():
+			_animate_scale(Vector2.ONE)
+			_set_flames_active(false)
+			if has_focus():
+				release_focus()
+
+
+func _exit_tree() -> void:
+	if _scale_tween and _scale_tween.is_valid():
+		_scale_tween.kill()
+	if _flame_tween and _flame_tween.is_valid():
+		_flame_tween.kill()
+
+
 func _on_focus_exited() -> void:
 	_animate_scale(Vector2.ONE)
 	_set_flames_active(false)
