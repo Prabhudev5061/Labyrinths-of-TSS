@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://bx2w4fphepk0h" path="res://Assets/Enemies/Mushroom/Run.png" id="6_sv8eo"]
 [ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="7_tfunc"]
 [ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="8_gl3gr"]
+[ext_resource type="Script" path="res://Scripts/Mushroom.gd" id="9_mush"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_nqebu"]
 atlas = ExtResource("1_fddr4")
@@ -180,7 +181,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_20iu8")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack",
 "speed": 8.0
 }, {
@@ -209,7 +210,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_i60to")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack2",
 "speed": 8.0
 }, {
@@ -226,7 +227,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_w4qbw")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Death",
 "speed": 8.0
 }, {
@@ -243,7 +244,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ha2be")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Hit",
 "speed": 8.0
 }, {
@@ -303,7 +304,8 @@ size = Vector2(37, 39)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(22, 37)
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=1554267948]
+[node name="Mushroom" type="CharacterBody2D" unique_id=1554267948]
+script = ExtResource("9_mush")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=917052804]
 sprite_frames = SubResource("SpriteFrames_vu3c0")
@@ -316,6 +318,7 @@ shape = SubResource("RectangleShape2D_nk8u2")
 
 [node name="HitBox" type="Area2D" parent="." unique_id=1092655726]
 script = ExtResource("7_tfunc")
+damage = 12
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox" unique_id=1371275292]
@@ -330,10 +333,14 @@ metadata/_custom_type_script = "uid://d4jp3yj7lhnyi"
 position = Vector2(0, 7.5)
 shape = SubResource("RectangleShape2D_vu3c0")
 
-[node name="DetectionRays" type="Node2D" parent="." unique_id=1897855503]
+[node name="FrontRay" type="RayCast2D" parent="." unique_id=2035851290]
+position = Vector2(0, 5)
+target_position = Vector2(250, 0)
 
-[node name="FrontRay" type="RayCast2D" parent="DetectionRays" unique_id=2035851290]
-target_position = Vector2(150, 0)
+[node name="BackRay" type="RayCast2D" parent="." unique_id=1656306348]
+position = Vector2(0, 5)
+target_position = Vector2(-100, 0)
 
-[node name="BehindRay" type="RayCast2D" parent="DetectionRays" unique_id=1656306348]
-target_position = Vector2(-80, 0)
+[node name="LedgeRay" type="RayCast2D" parent="." unique_id=1849201951]
+position = Vector2(14, 20)
+target_position = Vector2(0, 15)
