@@ -97,6 +97,7 @@ var _dash_direction: Vector2 = Vector2.ZERO
 # Damage tracking
 var last_damage_source_team: int = -1
 var last_damage_source: Node = null
+var _original_material: Material = null
 
 const PROJECTILE_SCENE = preload("res://Scenes/FlyingEye_projectile.tscn")
 const PURPLE_SHADER = preload("res://Shaders/purple_tint.gdshader")
@@ -158,11 +159,15 @@ func _ready() -> void:
 
 func _apply_purple_shader() -> void:
 	if enemysprite:
-		var mat = ShaderMaterial.new()
-		mat.shader = PURPLE_SHADER
-		mat.set_shader_parameter("tint_color", Color(0.78, 0.25, 0.98, 1.0))
-		mat.set_shader_parameter("tint_strength", 0.70)
-		enemysprite.material = mat
+		if enemysprite.material is ShaderMaterial:
+			_original_material = enemysprite.material
+		else:
+			var mat = ShaderMaterial.new()
+			mat.shader = PURPLE_SHADER
+			mat.set_shader_parameter("tint_color", Color(0.78, 0.25, 0.98, 1.0))
+			mat.set_shader_parameter("tint_strength", 0.70)
+			enemysprite.material = mat
+			_original_material = mat
 
 
 func _physics_process(delta: float) -> void:
@@ -604,7 +609,22 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	if tree:
 		CombatEffects.spawn_blood(tree, hit_pos, hit_dir, damage)
 	if enemysprite:
-		CombatEffects.blink_sprite(enemysprite, blink_duration)
+		if variant == Variant.PROJECTILE and _original_material is ShaderMaterial:
+			enemysprite.material = _original_material
+			var sm = _original_material as ShaderMaterial
+			var tween = enemysprite.create_tween()
+			if tween:
+				for i in range(3):
+					tween.tween_method(func(val: float):
+						if is_instance_valid(sm):
+							sm.set_shader_parameter("flash_modifier", val)
+					, 1.0, 0.0, blink_duration / 3.0)
+				tween.finished.connect(func():
+					if is_instance_valid(sm):
+						sm.set_shader_parameter("flash_modifier", 0.0)
+				)
+		else:
+			CombatEffects.blink_sprite(enemysprite, blink_duration)
 	
 	damaged.emit(damage, hit_pos, hit_dir)
 	
@@ -633,6 +653,10 @@ func die() -> void:
 		CombatEffects.spawn_heal_orbs(self, global_position, player, heal_amount, orb_count, custom_heal_per_orb)
 	
 	if enemysprite:
+		if variant == Variant.PROJECTILE and _original_material != null:
+			enemysprite.material = _original_material
+			if _original_material is ShaderMaterial:
+				(_original_material as ShaderMaterial).set_shader_parameter("flash_modifier", 0.0)
 		if enemysprite.sprite_frames.has_animation("Death"):
 			enemysprite.play("Death")
 		else:
@@ -649,6 +673,8 @@ func _on_animation_finished() -> void:
 	if anim == "Death":
 		call_deferred("queue_free")
 	elif anim == "Hit":
+		if variant == Variant.PROJECTILE and _original_material != null:
+			enemysprite.material = _original_material
 		if current_state == State.HIT and hit_stun_timer <= 0.0 and not IsDead:
 			change_state(State.CHASE if _can_see_player() else State.IDLE)
 	elif anim in ["Attack", "Attack2", "Attack3"] or (current_attack_option != null and anim == current_attack_option.animation_name):

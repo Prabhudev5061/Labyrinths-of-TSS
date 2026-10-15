@@ -287,7 +287,7 @@ position = Vector2(536, 200)
 position = Vector2(258, 97)
 
 [node name="Skeleton" parent="Level" unique_id=2124595543 instance=ExtResource("7_gdoso")]
-position = Vector2(293, 166)
+position = Vector2(1633, 166)
 
 [node name="KillZone" parent="Level" unique_id=987654321 instance=ExtResource("8_killzone")]
 position = Vector2(848, 340)
@@ -306,16 +306,16 @@ position = Vector2(183, 154)
 position = Vector2(696, 184)
 
 [node name="Mushroom" parent="Enemies" unique_id=1849201952 instance=ExtResource("16_mush")]
-position = Vector2(860, 166)
+position = Vector2(1439, 166)
 
 [node name="Goblin" parent="Enemies" unique_id=1459201111 instance=ExtResource("18_goblin")]
-position = Vector2(346, 118)
+position = Vector2(863, 167)
 
 [node name="FlyingEye_Melee" parent="Enemies" unique_id=1459201112 instance=ExtResource("19_flying_melee")]
-position = Vector2(600, 120)
+position = Vector2(743, 107)
 
 [node name="FlyingEye_Shooter" parent="Enemies" unique_id=1459201113 instance=ExtResource("20_flying_shooter")]
-position = Vector2(780, 120)
+position = Vector2(992, 110)
 
 [node name="GameUI" parent="." unique_id=1003917648 instance=ExtResource("17_gameui")]
 

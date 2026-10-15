@@ -279,11 +279,9 @@ Below is the filled-out specification representing the implemented **Goblin** co
     ├── FrontRay (RayCast2D, pos Vector2(0, 5), target (220, 0))
     ├── BackRay (RayCast2D, pos Vector2(0, 5), target (-90, 0))
     ├── LedgeRay (RayCast2D, pos Vector2(14, 20), target (0, 18))
-    ├── ObstacleRayLow (RayCast2D, pos Vector2(0, 16), target (24, 0))
-    ├── ObstacleRayHigh (RayCast2D, pos Vector2(0, 2), target (24, 0))
-    ├── GrappleRay (RayCast2D, pos Vector2(0, -6), target (100, -100))
-    ├── Interactable (Area2D, collision_layer 16, collision_mask 0)
-    └── GrappleLine (Line2D, width 2.0, color #5a8f47)
+    ├── WallRay (RayCast2D, pos Vector2(10, 4), target (16, 0))
+    ├── GapRay (RayCast2D, pos Vector2(30, 20), target (0, 16))
+    └── Interactable (Area2D, collision_layer 8, collision_mask 0)
 - **Base Script / Class**: Extends CharacterBody2D, class_name Goblin
 
 ### 2. Animations & SpriteFrames
@@ -303,19 +301,17 @@ Below is the filled-out specification representing the implemented **Goblin** co
 - **Follow Speed**: 95.0 px/s
 - **Wander Speed**: 35.0 px/s
 - **Jump Velocity**: -220.0 px/s
-- **Grapple Pull Speed**: 260.0 px/s
-- **Hire Cost**: 1 Coin
+- **Hire Cost**: 1 Coin (Key L is the interaction key)
 
 ### 4. Duality & Hiring Mechanic
 - **When Unhired**:
-  - If Player has Coins (> 0): Neutral/Interactive. Idle or peaceful wandering. Displays `[E] Hire Goblin (1 Coin)`.
-  - If Player has 0 Coins: Hostile Enemy. Retains full mobility perks (jumps obstacles, grapples across ceiling blocks, chases and attacks player).
-  - Can be hired via `Interactable` area using `KeyInteract` (E). Deducts 1 coin from `GameState.spend_coins(1)`.
+  - If Player has Coins (> 0): Neutral/Interactive. Idle or peaceful wandering. Displays `[L] Hire Goblin (1 Coin)`.
+  - If Player has 0 Coins: Hostile Enemy. Retains full ledge traversal perks (jumps obstacles, clears gaps, chases and attacks player).
+  - Can be hired via `Interactable` area using `KeyInteract` (Key L). Deducts 1 coin from `GameState.spend_coins(1)`.
 - **When Hired (Ally)**:
   - Switches `HitBox.team` and `HurtBox.team` to `Team.PLAYER`.
   - Collision mask clears player layer (layer 2) so ally and player smoothly pass through each other.
-  - Follows player closely; leaps over walls and obstacles using `ObstacleRayLow`/`ObstacleRayHigh`.
-  - Uses `GrappleRay` to detect overhead `grapple_block` nodes and zips across gaps via `GrappleLine`.
+  - Follows player closely; leaps over walls and gaps using ledge traversal rays (`WallRay`, `LedgeRay`, `GapRay`).
   - Fights hostile enemies in group `"enemy"`.
   - Void Recovery: If Goblin falls into a `KillZone`, respawns back to safe player position without dying or consuming player lives.
   - Multi-Ally Support: Player can hire any number of available Goblins in a level.
@@ -353,9 +349,10 @@ Below is the filled-out specification representing the implemented **FlyingEye**
     ├── FrontRay (RayCast2D, pos Vector2(0, 0), target (220, 0))
     └── BackRay (RayCast2D, pos Vector2(0, 0), target (-90, 0))
 
-### 2. Visual Differentiation
+### 2. Visual Differentiation & Persistent Shader
 - **Melee Variant**: Default sprite palette.
 - **Shooter Variant**: Purple tint shader (`Shaders/purple_tint.gdshader`, `tint_color = #c740fa`, `tint_strength = 0.7`).
+  - **Persistent Shader**: The purple tint shader remains persistent until its death. The shader implements `flash_modifier` to handle hit flashes without being replaced by standard flash materials, and persists through its death animation until the node is freed.
 - **Laser Projectile**: Uses matching purple tint shader.
 
 ### 3. Aerial Movement & Camera Boundaries
@@ -376,9 +373,12 @@ Below is the filled-out specification representing the implemented **FlyingEye**
   - Projectile Speed: 180.0 px/s
   - Fire Cooldown: 1.8 s
 
-### 5. Active HitBox Windows
+### 5. Projectile Animations & Active HitBox Windows
 - **Melee Dash Attack**: Frames 4 to 7 (0-based inclusive) driven by `AnimatedSprite2D.frame_changed`.
-- **Laser Projectile**: Active circle collision on Area2D layer 2 (team ENEMY) until impact with target HurtBox or world terrain.
+- **Laser Projectile**:
+  - While traveling to the player, the `Move` animation is played.
+  - When the projectile hits the player, the `Explosion` animation is played, and the hitbox is active upon impact with the player, stopping movement and deactivating when the explosion finishes.
+  - Impact with terrain/walls triggers the `Explosion` animation without player damage.
 
 ### 6. Combat Effects & Drops
 - **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood

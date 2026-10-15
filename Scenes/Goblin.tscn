@@ -374,7 +374,7 @@ target_position = Vector2(-50, 0)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("9_interactable")
-prompt_text = "Hire Goblin (1 Coin)"
+prompt_text = "[L] Hire Goblin (1 Coin)"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable" unique_id=982347102]
 position = Vector2(-1, 8.5)

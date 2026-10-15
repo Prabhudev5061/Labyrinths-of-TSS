@@ -5,7 +5,7 @@ signal damaged(amount: int, hit_position: Vector2, hit_direction: Vector2)
 signal died(heal_amount: int, death_position: Vector2)
 signal hired_as_ally()
 
-enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, GRAPPLE, ATTACK, HIT, DEAD }
+enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, ATTACK, HIT, DEAD }
 
 @onready var enemysprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -13,7 +13,6 @@ enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, GRAPPLE, ATTACK, HIT, DEAD }
 @onready var hurt_box: HurtBox = $HurtBox
 @onready var hit_box_collision: CollisionShape2D = $HitBox/CollisionShape2D
 @onready var hurt_box_collision: CollisionShape2D = $HurtBox/CollisionShape2D
-@onready var grapple_line: Line2D = get_node_or_null("GrappleLine")
 @onready var wall_ray: RayCast2D = get_node_or_null("WallRay")
 @onready var ledge_ray: RayCast2D = get_node_or_null("LedgeRay")
 @onready var gap_ray: RayCast2D = get_node_or_null("GapRay")
@@ -28,12 +27,6 @@ enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, GRAPPLE, ATTACK, HIT, DEAD }
 @export var attack_range: float = 38.0
 @export var follow_distance_min: float = 32.0
 @export var follow_distance_max: float = 60.0
-
-# Grapple Mechanics
-@export_group("Grapple Mechanics")
-@export var max_grapple_reach: float = 140.0
-@export var grapple_pull_speed: float = 300.0
-@export var grapple_release_boost: Vector2 = Vector2(100.0, -120.0)
 
 # Companion / Hiring
 @export_group("Companion / Hiring")
@@ -69,7 +62,6 @@ enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, GRAPPLE, ATTACK, HIT, DEAD }
 @export var max_hit_time: float = 0.6
 @export var max_attack_time: float = 1.2
 @export var max_jump_time: float = 1.5
-@export var max_grapple_time: float = 2.0
 
 var _state_timer: float = 0.0
 
@@ -89,12 +81,6 @@ var facing: int = 1 # 1 = right, -1 = left
 var player: Node2D = null
 var combat_target: Node2D = null
 var spawn_position: Vector2 = Vector2.ZERO
-
-# Grapple Runtime
-var _is_grappling: bool = false
-var _releasing_grapple: bool = false
-var _grapple_target_block: Node2D = null
-var _grapple_target_pos: Vector2 = Vector2.ZERO
 
 # Stuck Detection
 var _last_position: Vector2 = Vector2.ZERO
@@ -146,7 +132,7 @@ func _ready() -> void:
 			hit_box.hit_landed.connect(_on_hit_box_hit_landed)
 	
 	if interactable:
-		interactable.prompt_text = "Hire Goblin (1 Coin)"
+		interactable.prompt_text = "[L] Hire Goblin (1 Coin)"
 		if not interactable.interacted.is_connected(_on_interacted):
 			interactable.interacted.connect(_on_interacted)
 	
@@ -155,16 +141,6 @@ func _ready() -> void:
 
 
 func _setup_nodes() -> void:
-	if grapple_line == null:
-		grapple_line = get_node_or_null("GrappleLine")
-		if grapple_line == null:
-			grapple_line = Line2D.new()
-			grapple_line.name = "GrappleLine"
-			grapple_line.width = 2.0
-			grapple_line.default_color = Color(0.2, 0.8, 0.4, 0.9)
-			grapple_line.visible = false
-			add_child(grapple_line)
-	
 	if wall_ray == null:
 		wall_ray = get_node_or_null("WallRay")
 		if wall_ray == null:
@@ -232,8 +208,7 @@ func _physics_process(delta: float) -> void:
 	if is_hired and player != null and is_instance_valid(player):
 		add_collision_exception_with(player)
 	
-	if current_state != State.GRAPPLE:
-		_apply_gravity(delta)
+	_apply_gravity(delta)
 	
 	_state_timer += delta
 	_check_safety_caps()
@@ -308,7 +283,7 @@ func _handle_stuck_recovery() -> void:
 		velocity = Vector2.ZERO
 		change_state(State.IDLE)
 	elif not is_hired and combat_target != null and is_instance_valid(combat_target):
-		_try_jump_or_grapple()
+		_try_jump()
 
 
 # ============================================================
@@ -362,8 +337,6 @@ func change_state(new_state: State) -> void:
 		State.HIT:
 			is_hit_stunned = false
 			hit_stun_timer = 0.0
-		State.GRAPPLE:
-			_release_grapple()
 	
 	current_state = new_state
 	_state_timer = 0.0
@@ -392,11 +365,6 @@ func change_state(new_state: State) -> void:
 		
 		State.JUMP:
 			velocity.y = jump_velocity
-			if enemysprite and enemysprite.animation != "Run":
-				enemysprite.play("Run")
-		
-		State.GRAPPLE:
-			velocity = Vector2.ZERO
 			if enemysprite and enemysprite.animation != "Run":
 				enemysprite.play("Run")
 		
@@ -439,8 +407,6 @@ func _update_state(state: State, delta: float) -> void:
 			_process_chase(delta)
 		State.JUMP:
 			_process_jump(delta)
-		State.GRAPPLE:
-			_process_grapple(delta)
 		State.ATTACK:
 			_process_attack(delta)
 		State.HIT:
@@ -503,7 +469,7 @@ func _process_follow(delta: float) -> void:
 	_update_facing(dir)
 	velocity.x = facing * follow_speed
 	
-	# Navigation checks: Wall hop or gap jump or grapple
+	# Navigation checks: Wall hop or gap jump (ledge traversal)
 	if is_on_floor():
 		if _is_wall_ahead():
 			change_state(State.JUMP)
@@ -511,9 +477,6 @@ func _process_follow(delta: float) -> void:
 		if _is_gap_ahead():
 			change_state(State.JUMP)
 			return
-		if player.global_position.y < global_position.y - 45.0:
-			if _try_grapple_toward(player.global_position):
-				return
 
 
 func _process_chase(delta: float) -> void:
@@ -534,7 +497,7 @@ func _process_chase(delta: float) -> void:
 	
 	velocity.x = facing * move_speed
 	
-	# Navigation checks: Wall hop or gap jump or grapple
+	# Navigation checks: Wall hop or gap jump (ledge traversal)
 	if is_on_floor():
 		if _is_wall_ahead():
 			change_state(State.JUMP)
@@ -542,9 +505,6 @@ func _process_chase(delta: float) -> void:
 		if _is_gap_ahead():
 			change_state(State.JUMP)
 			return
-		if combat_target.global_position.y < global_position.y - 40.0:
-			if _try_grapple_toward(combat_target.global_position):
-				return
 
 
 func _process_jump(delta: float) -> void:
@@ -552,29 +512,6 @@ func _process_jump(delta: float) -> void:
 	velocity.x = facing * move_speed
 	if is_on_floor() and velocity.y >= 0.0:
 		change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
-
-
-func _process_grapple(delta: float) -> void:
-	if not _is_grappling or _grapple_target_pos == Vector2.ZERO:
-		change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
-		return
-	
-	# Update visible grapple cable
-	if grapple_line:
-		grapple_line.clear_points()
-		grapple_line.add_point(to_local(global_position))
-		grapple_line.add_point(to_local(_grapple_target_pos))
-	
-	var to_target = (_grapple_target_pos - global_position)
-	var dist = to_target.length()
-	
-	if dist < 22.0 or _state_timer > 1.2:
-		# Reached anchor, release with forward/upward boost
-		velocity = Vector2(facing * grapple_release_boost.x, grapple_release_boost.y)
-		change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
-		return
-	
-	velocity = to_target.normalized() * grapple_pull_speed
 
 
 func _process_attack(delta: float) -> void:
@@ -603,14 +540,10 @@ func _check_safety_caps() -> void:
 			if _state_timer > max_jump_time:
 				push_warning("[%s FSM Safety] Jump state exceeded max duration." % name)
 				change_state(State.CHASE if combat_target != null else State.IDLE)
-		State.GRAPPLE:
-			if _state_timer > max_grapple_time:
-				push_warning("[%s FSM Safety] Grapple state exceeded max duration." % name)
-				change_state(State.CHASE if combat_target != null else State.IDLE)
 
 
 # ============================================================
-# NAVIGATION & GRAPPLE
+# NAVIGATION & LEDGE TRAVERSAL
 # ============================================================
 
 func _is_wall_ahead() -> bool:
@@ -638,75 +571,9 @@ func _is_gap_ahead() -> bool:
 	return false
 
 
-func _try_jump_or_grapple() -> void:
-	if _try_grapple_toward(combat_target.global_position if combat_target else global_position + Vector2(facing * 80, -50)):
-		return
-	change_state(State.JUMP)
-
-
-func _try_grapple_toward(target_pos: Vector2) -> bool:
-	if _is_grappling or _releasing_grapple:
-		return false
-	
-	var best_block: Node2D = null
-	var min_d: float = max_grapple_reach
-	
-	if is_inside_tree():
-		var tree = get_tree()
-		if tree:
-			var blocks = tree.get_nodes_in_group("grapple_block")
-			for b in blocks:
-				if b is Node2D:
-					var b_pos = b.global_position
-					var d = global_position.distance_to(b_pos)
-					if d <= max_grapple_reach:
-						# Prefer blocks that are higher than Goblin and in the direction of target
-						var dir_to_b = (b_pos - global_position).normalized()
-						var dir_to_t = (target_pos - global_position).normalized()
-						if dir_to_b.dot(dir_to_t) > -0.2:
-							if d < min_d:
-								min_d = d
-								best_block = b as Node2D
-	
-	if best_block != null:
-		_start_grapple(best_block)
-		return true
-	return false
-
-
-func _start_grapple(block: Node2D) -> void:
-	_is_grappling = true
-	_releasing_grapple = false
-	_grapple_target_block = block
-	_grapple_target_pos = block.global_position
-	
-	if block.has_method("set_grappled"):
-		block.set_grappled(true)
-	
-	if grapple_line:
-		grapple_line.visible = true
-	
-	change_state(State.GRAPPLE)
-
-
-func _release_grapple() -> void:
-	if _releasing_grapple:
-		return
-	_releasing_grapple = true
-	_is_grappling = false
-	
-	if _grapple_target_block != null and is_instance_valid(_grapple_target_block):
-		if _grapple_target_block.has_method("set_grappled"):
-			_grapple_target_block.set_grappled(false)
-	
-	_grapple_target_block = null
-	_grapple_target_pos = Vector2.ZERO
-	
-	if grapple_line:
-		grapple_line.clear_points()
-		grapple_line.visible = false
-	
-	_releasing_grapple = false
+func _try_jump() -> void:
+	if is_on_floor():
+		change_state(State.JUMP)
 
 
 ## Recover safely when falling into void or KillZone

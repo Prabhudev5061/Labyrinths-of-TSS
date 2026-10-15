@@ -818,4 +818,3 @@ func _try_interact() -> void:
 	
 	if closest_interactable != null:
 		closest_interactable.interact(self)
-
