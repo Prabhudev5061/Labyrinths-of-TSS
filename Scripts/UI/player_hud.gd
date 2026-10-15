@@ -1,20 +1,177 @@
 class_name PlayerHUD
 extends Control
 
+enum PortraitMode { HEAD, HEART }
+
+@export_group("Portrait Settings")
+@export var portrait_mode: PortraitMode = PortraitMode.HEAD:
+	set(val):
+		portrait_mode = val
+		_apply_portrait_mode()
+
+@export var heartbeat_strength: float = 1.15
+@export var heartbeat_speed: float = 1.0
+
+@export_group("Coin Settings")
+@export var show_total: bool = true:
+	set(val):
+		show_total = val
+		_refresh_coin_display()
+
+@export var icon_scale: Vector2 = Vector2(1.0, 1.0):
+	set(val):
+		icon_scale = val
+		if coin_icon:
+			coin_icon.scale = val
+
 @onready var health_bar: ProgressBar = %HealthBar
 @onready var portrait_rect: TextureRect = %PortraitTexture
 @onready var frame_rect: TextureRect = %FrameTexture
+@onready var coin_icon: AnimatedSprite2D = %CoinIcon
+@onready var coin_label: Label = %CoinLabel
 
 var _player: Node = null
 var _health_tween: Tween
 var _flash_tween: Tween
+var _portrait_tween: Tween
+var _heartbeat_tween: Tween
 var _previous_health: int = -1
+
+var _current_coins: int = 0
+var _total_coins: int = 0
+
+var _head_atlas: AtlasTexture
+var _heart_texture: Texture2D
+const HEAD_SPRITE = preload("res://Assets/Player/Colour1/_Idle.png")
+
+
+func _init() -> void:
+	_head_atlas = AtlasTexture.new()
+	_head_atlas.atlas = HEAD_SPRITE
+	_head_atlas.region = Rect2(46, 42, 16, 16)
+	_head_atlas.filter_clip = true
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apply_portrait_mode()
+	_setup_coins()
 	_hook_player()
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _exit_tree() -> void:
+	if _heartbeat_tween and _heartbeat_tween.is_valid():
+		_heartbeat_tween.kill()
+	if _portrait_tween and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+	if _health_tween and _health_tween.is_valid():
+		_health_tween.kill()
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	
+	if _player != null and is_instance_valid(_player):
+		if _player.has_signal("health_changed") and _player.health_changed.is_connected(_on_health_changed):
+			_player.health_changed.disconnect(_on_health_changed)
+	
+	var gs = get_node_or_null("/root/GameState")
+	if gs != null:
+		if gs.coin_collected.is_connected(_on_coin_collected):
+			gs.coin_collected.disconnect(_on_coin_collected)
+		if gs.has_signal("secret_found") and gs.secret_found.is_connected(_on_secret_found):
+			gs.secret_found.disconnect(_on_secret_found)
+
+
+func _get_heart_texture() -> Texture2D:
+	if _heart_texture != null:
+		return _heart_texture
+	var path = "res://Assets/UI/heart_icon.png"
+	if ResourceLoader.exists(path):
+		var res = load(path)
+		if res is Texture2D:
+			_heart_texture = res
+			return _heart_texture
+	var img = Image.load_from_file(ProjectSettings.globalize_path(path))
+	if img != null and not img.is_empty():
+		_heart_texture = ImageTexture.create_from_image(img)
+		return _heart_texture
+	return null
+
+
+func _apply_portrait_mode() -> void:
+	if portrait_rect == null:
+		return
+	
+	if _heartbeat_tween and _heartbeat_tween.is_valid():
+		_heartbeat_tween.kill()
+	
+	portrait_rect.pivot_offset = Vector2(8, 8)
+	portrait_rect.position = Vector2(6, 6)
+	portrait_rect.scale = Vector2.ONE
+	
+	if portrait_mode == PortraitMode.HEAD:
+		portrait_rect.texture = _head_atlas
+	elif portrait_mode == PortraitMode.HEART:
+		portrait_rect.texture = _get_heart_texture()
+		_start_heartbeat()
+
+
+func _start_heartbeat() -> void:
+	if _heartbeat_tween and _heartbeat_tween.is_valid():
+		_heartbeat_tween.kill()
+	_heartbeat_tween = create_tween().set_loops()
+	var base_dur = 0.8 / max(heartbeat_speed, 0.1)
+	# Primary pulse (lub)
+	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE * heartbeat_strength, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Secondary pulse (dub)
+	var secondary_strength = 1.0 + (heartbeat_strength - 1.0) * 0.5
+	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE * secondary_strength, base_dur * 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_heartbeat_tween.tween_property(portrait_rect, "scale", Vector2.ONE, base_dur * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Rest between beats
+	_heartbeat_tween.tween_interval(base_dur * 0.45)
+
+
+func _setup_coins() -> void:
+	if coin_icon and not coin_icon.is_playing():
+		coin_icon.play("Idle")
+	
+	var gs = get_node_or_null("/root/GameState")
+	if gs != null:
+		if not gs.coin_collected.is_connected(_on_coin_collected):
+			gs.coin_collected.connect(_on_coin_collected)
+		if gs.has_signal("secret_found") and not gs.secret_found.is_connected(_on_secret_found):
+			gs.secret_found.connect(_on_secret_found)
+		
+		var cur_total = gs.get_total()
+		if cur_total == 0:
+			var coins = get_tree().get_nodes_in_group("coin")
+			if coins.size() > 0:
+				cur_total = coins.size()
+		_update_coins(gs.get_collected(), cur_total)
+
+
+func _on_coin_collected(collected: int, total: int) -> void:
+	_update_coins(collected, total)
+
+
+func _on_secret_found(_buff_type: int) -> void:
+	_flash_heal()
+
+
+func _update_coins(collected: int, total: int) -> void:
+	_current_coins = collected
+	_total_coins = total
+	_refresh_coin_display()
+
+
+func _refresh_coin_display() -> void:
+	if coin_label == null:
+		return
+	if show_total:
+		coin_label.text = "%d / %d" % [_current_coins, _total_coins]
+	else:
+		coin_label.text = "%d" % _current_coins
 
 
 func _hook_player() -> void:
@@ -27,7 +184,6 @@ func _hook_player() -> void:
 		_connect_player(_player)
 		return
 	
-	# Fallback search if group registration has not happened yet
 	if get_tree().current_scene:
 		var p = get_tree().current_scene.find_child("Player", true, false)
 		if p != null:
@@ -42,7 +198,7 @@ func _hook_player() -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if node.is_in_group("player") or node.name == "Player" and node is CharacterBody2D:
+	if node.is_in_group("player") or (node.name == "Player" and node is CharacterBody2D):
 		_player = node
 		_connect_player(node)
 
@@ -54,7 +210,6 @@ func _connect_player(p: Node) -> void:
 		if not p.health_changed.is_connected(_on_health_changed):
 			p.health_changed.connect(_on_health_changed)
 	
-	# Read initial health immediately to prevent race conditions on reload
 	var cur = p.get("Health")
 	var max_h = p.get("MaxHealth")
 	if cur != null and max_h != null:
@@ -74,13 +229,11 @@ func _on_health_changed(current_health: int, max_health: int) -> void:
 	
 	health_bar.max_value = max_health
 	
-	# Smoothly animate fill
 	if _health_tween and _health_tween.is_valid():
 		_health_tween.kill()
 	_health_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_health_tween.tween_property(health_bar, "value", float(current_health), 0.2)
 	
-	# Flash effect
 	if _previous_health != -1:
 		if current_health < _previous_health:
 			_flash_damage()
@@ -93,14 +246,31 @@ func _on_health_changed(current_health: int, max_health: int) -> void:
 func _flash_damage() -> void:
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
-	health_bar.modulate = Color(1.5, 1.2, 1.2, 1.0) # Bright flash
+	health_bar.modulate = Color(1.5, 1.2, 1.2, 1.0)
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(health_bar, "modulate", Color(1, 1, 1, 1), 0.18)
+	_flash_tween.tween_property(health_bar, "modulate", Color.WHITE, 0.18)
+	
+	if portrait_rect != null:
+		if _portrait_tween and _portrait_tween.is_valid():
+			_portrait_tween.kill()
+		_portrait_tween = create_tween()
+		portrait_rect.modulate = Color(2.0, 0.6, 0.6, 1.0)
+		_portrait_tween.tween_property(portrait_rect, "modulate", Color.WHITE, 0.2)
+		_portrait_tween.parallel().tween_property(portrait_rect, "position", Vector2(8, 6), 0.05)
+		_portrait_tween.tween_property(portrait_rect, "position", Vector2(4, 6), 0.05)
+		_portrait_tween.tween_property(portrait_rect, "position", Vector2(6, 6), 0.05)
 
 
 func _flash_heal() -> void:
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
-	health_bar.modulate = Color(0.6, 1.4, 0.6, 1.0) # Green flash
+	health_bar.modulate = Color(0.6, 1.4, 0.6, 1.0)
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(health_bar, "modulate", Color(1, 1, 1, 1), 0.22)
+	_flash_tween.tween_property(health_bar, "modulate", Color.WHITE, 0.22)
+	
+	if portrait_rect != null:
+		if _portrait_tween and _portrait_tween.is_valid():
+			_portrait_tween.kill()
+		_portrait_tween = create_tween()
+		portrait_rect.modulate = Color(0.6, 2.0, 0.6, 1.0)
+		_portrait_tween.tween_property(portrait_rect, "modulate", Color.WHITE, 0.25)

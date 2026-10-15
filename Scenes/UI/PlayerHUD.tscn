@@ -1,12 +1,15 @@
-[gd_scene load_steps=7 format=3 uid="uid://cplayer_hud"]
+[gd_scene load_steps=12 format=3 uid="uid://cplayer_hud"]
 
 [ext_resource type="Script" path="res://Scripts/UI/player_hud.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://c2d8hjgra772o" path="res://Assets/Player/Colour1/_Idle.png" id="2_player_idle"]
 [ext_resource type="Texture2D" uid="uid://ui00p2usp5m7" path="res://Assets/UI/Humble Gift - Paper UI System v1.1/SpriteSheet/Folding & Cutout Paper UI SpriteSheet.png" id="3_folding"]
+[ext_resource type="Theme" uid="uid://cui_theme_main" path="res://Resources/ui_theme.tres" id="4_theme"]
+[ext_resource type="Texture2D" uid="uid://dqterut0darvn" path="res://Assets/World/Castle/Assets.png" id="5_assets"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_portrait"]
 atlas = ExtResource("2_player_idle")
-region = Rect2(40, 42, 24, 24)
+region = Rect2(46, 42, 16, 16)
+filter_clip = true
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_frame"]
 atlas = ExtResource("3_folding")
@@ -29,17 +32,54 @@ bg_color = Color(0.85098, 0.219608, 0.227451, 1)
 corner_radius_top_left = 1
 corner_radius_bottom_left = 1
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_somhs"]
+atlas = ExtResource("5_assets")
+region = Rect2(240, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wjfxq"]
+atlas = ExtResource("5_assets")
+region = Rect2(256, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pjf33"]
+atlas = ExtResource("5_assets")
+region = Rect2(272, 0, 16, 12)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_phb8h"]
+atlas = ExtResource("5_assets")
+region = Rect2(288, 0, 16, 12)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hud_coin"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_somhs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wjfxq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pjf33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_phb8h")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 8.0
+}]
+
 [node name="PlayerHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 12.0
-offset_top = 36.0
-offset_right = 145.0
-offset_bottom = 66.0
+offset_top = 10.0
+offset_right = 150.0
+offset_bottom = 60.0
 mouse_filter = 2
+theme = ExtResource("4_theme")
 script = ExtResource("1_script")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -49,33 +89,18 @@ grow_vertical = 2
 theme_override_constants/separation = 4
 mouse_filter = 2
 
-[node name="PortraitContainer" type="Control" parent="HBoxContainer"]
+[node name="HealthRow" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="PortraitContainer" type="Control" parent="VBoxContainer/HealthRow"]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="PortraitTexture" type="TextureRect" parent="HBoxContainer/PortraitContainer"]
-unique_name_in_owner = true
-texture_filter = 1
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -11.0
-offset_top = -11.0
-offset_right = 11.0
-offset_bottom = 11.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = SubResource("AtlasTexture_portrait")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="FrameTexture" type="TextureRect" parent="HBoxContainer/PortraitContainer"]
+[node name="FrameTexture" type="TextureRect" parent="VBoxContainer/HealthRow/PortraitContainer"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -88,7 +113,21 @@ texture = SubResource("AtlasTexture_frame")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HealthBar" type="ProgressBar" parent="HBoxContainer"]
+[node name="PortraitTexture" type="TextureRect" parent="VBoxContainer/HealthRow/PortraitContainer"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 22.0
+offset_bottom = 22.0
+pivot_offset = Vector2(8, 8)
+mouse_filter = 2
+texture = SubResource("AtlasTexture_portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HealthBar" type="ProgressBar" parent="VBoxContainer/HealthRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 10)
 layout_mode = 2
@@ -99,3 +138,30 @@ theme_override_styles/background = SubResource("StyleBoxFlat_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
 value = 100.0
 show_percentage = false
+
+[node name="CoinRow" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="CoinIconContainer" type="Control" parent="VBoxContainer/CoinRow"]
+custom_minimum_size = Vector2(16, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="CoinIcon" type="AnimatedSprite2D" parent="VBoxContainer/CoinRow/CoinIconContainer"]
+unique_name_in_owner = true
+texture_filter = 1
+position = Vector2(8, 6)
+sprite_frames = SubResource("SpriteFrames_hud_coin")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="CoinLabel" type="Label" parent="VBoxContainer/CoinRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 12
+text = "0 / 3"
+vertical_alignment = 1
