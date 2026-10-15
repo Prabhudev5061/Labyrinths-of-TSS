@@ -59,8 +59,6 @@ func _on_options_pressed() -> void:
 			if _options_overlay.has_signal("closed"):
 				_options_overlay.connect("closed", _on_options_closed)
 			return
-	
-	print("[MainMenu] Options menu scene not found yet (will be implemented in Task 3).")
 
 
 func _on_options_closed() -> void:
