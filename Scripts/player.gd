@@ -37,6 +37,15 @@ var Health = 100
 var IsDead = false
 var SpawnPosition = Vector2.ZERO
 
+#Jump Tuning Variables
+@export_group("Jump Tuning")
+@export var coyote_time: float = 0.12
+@export var jump_buffer_time: float = 0.12
+@export var jump_cut_multiplier: float = 0.5
+
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
+
 #Hit Reaction & Feedback Variables
 @export_group("Hit Reaction & Feedback")
 @export var hit_stun_duration: float = 0.25
@@ -56,11 +65,11 @@ var invincibility_timer: float = 0.0
 
 #Input Variables
 var KeyUp = false
+var KeyUpPressed = false
+var KeyUpReleased = false
 var KeyDown = false
 var KeyLeft = false
 var KeyRight = false
-var KeyJump = false
-var KeyJumpPressed = false
 var KeyAttack = false
 #endregion
 
@@ -101,11 +110,11 @@ func _physics_process(delta: float) -> void:
 	# Stunned state ignores inputs and handles knockback deceleration
 	if is_hit_stunned:
 		KeyUp = false
+		KeyUpPressed = false
+		KeyUpReleased = false
 		KeyDown = false
 		KeyLeft = false
 		KeyRight = false
-		KeyJump = false
-		KeyJumpPressed = false
 		KeyAttack = false
 		moveDirection = 0
 		
@@ -118,8 +127,21 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	
+	# Update coyote timer
+	if is_on_floor():
+		coyote_timer = coyote_time
+		jump = 0
+	else:
+		coyote_timer -= delta
+	
 	#Input State
 	GetInputStates()
+	
+	# Update jump buffer timer
+	if KeyUpPressed:
+		jump_buffer_timer = jump_buffer_time
+	elif jump_buffer_timer > 0.0:
+		jump_buffer_timer -= delta
 	
 	#Grapple Mechanic
 	HandleGrapple(delta)
@@ -175,11 +197,11 @@ func HorizontalMovements():
 
 func GetInputStates():
 	KeyUp = Input.is_action_pressed("KeyUp")
+	KeyUpPressed = Input.is_action_just_pressed("KeyUp")
+	KeyUpReleased = Input.is_action_just_released("KeyUp")
 	KeyDown = Input.is_action_pressed("KeyDown")
 	KeyLeft = Input.is_action_pressed("KeyLeft")
 	KeyRight = Input.is_action_pressed("KeyRight")
-	KeyJump = Input.is_action_pressed("KeyJump")
-	KeyJumpPressed = Input.is_action_just_pressed("KeyJump")
 	KeyAttack = Input.is_action_just_pressed("KeyAttack")
 	
 	if (KeyLeft):
@@ -251,15 +273,25 @@ func HandleGravity(delta: float):
 
 
 func HandleJump():
-	if(KeyJumpPressed):
+	# Process buffered or direct jump input
+	if jump_buffer_timer > 0.0:
 		if is_grappling:
+			jump_buffer_timer = 0.0
 			release_grapple()
 			velocity.y = minf(velocity.y, JumpVelocity)
 			jump = 1
 			return
-		if(jump < MaxJumps):
+		
+		# Can jump if grounded, within coyote window, or mid-air jump available
+		if is_on_floor() or coyote_timer > 0.0 or jump < MaxJumps:
+			jump_buffer_timer = 0.0
+			coyote_timer = 0.0
 			velocity.y = JumpVelocity
 			jump += 1
+	
+	# Variable jump height: cut jump short on early release
+	if KeyUpReleased and velocity.y < 0.0:
+		velocity.y *= jump_cut_multiplier
 
 
 func hitbox_control():
