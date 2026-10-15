@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3 uid="uid://c3flying_shooter"]
+
+[ext_resource type="PackedScene" uid="uid://d3dxrphqxlfns" path="res://Scenes/FlyingEye.tscn" id="1_base"]
+[ext_resource type="Shader" path="res://Shaders/purple_tint.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_purple"]
+shader = ExtResource("2_shader")
+shader_parameter/tint_color = Color(0.78, 0.25, 0.98, 1)
+shader_parameter/tint_strength = 0.7
+
+[node name="FlyingEye_Shooter" instance=ExtResource("1_base")]
+variant = 1
+attack_damage = 15
+
+[node name="AnimatedSprite2D" parent="." index="0"]
+material = SubResource("ShaderMaterial_purple")

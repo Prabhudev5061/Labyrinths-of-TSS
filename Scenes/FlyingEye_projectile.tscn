@@ -1,7 +1,14 @@
-[gd_scene format=3 uid="uid://8nuun8qmgaws"]
+[gd_scene load_steps=18 format=3 uid="uid://8nuun8qmgaws"]
 
+[ext_resource type="Script" path="res://Scripts/FlyingEyeProjectile.gd" id="1_proj_script"]
 [ext_resource type="Texture2D" uid="uid://o06j3n7eeodd" path="res://Assets/Enemies/Flying eye/projectile_sprite.png" id="1_sn8xm"]
 [ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="2_pmj0o"]
+[ext_resource type="Shader" path="res://Shaders/purple_tint.gdshader" id="3_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_purple"]
+shader = ExtResource("3_shader")
+shader_parameter/tint_color = Color(0.78, 0.25, 0.98, 1)
+shader_parameter/tint_strength = 0.75
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8paq1"]
 atlas = ExtResource("1_sn8xm")
@@ -53,9 +60,9 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5pahh")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Explosion",
-"speed": 8.0
+"speed": 10.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -69,7 +76,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"Move",
-"speed": 8.0
+"speed": 10.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nk8u2"]
@@ -78,17 +85,24 @@ size = Vector2(16, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(16, 16)
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=473072838]
+[node name="FlyingEyeProjectile" type="CharacterBody2D" unique_id=473072838]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_proj_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2033548200]
+material = SubResource("ShaderMaterial_purple")
 sprite_frames = SubResource("SpriteFrames_vu3c0")
 animation = &"Move"
+autoplay = "Move"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=236306876]
 shape = SubResource("RectangleShape2D_nk8u2")
 
 [node name="HitBox" type="Area2D" parent="." unique_id=1930031372]
 script = ExtResource("2_pmj0o")
+team = 1
+damage = 15
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox" unique_id=1567772839]
