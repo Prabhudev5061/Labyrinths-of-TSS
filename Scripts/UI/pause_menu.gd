@@ -24,9 +24,15 @@ func _ready() -> void:
 		quit_button.pressed.connect(_on_quit_pressed)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("Pause"):
-		get_viewport().set_input_as_handled()
+func _input(event: InputEvent) -> void:
+	var is_escape_or_pause = event.is_action_pressed("Pause")
+	if not is_escape_or_pause and event is InputEventKey and event.is_pressed() and not event.is_echo():
+		if event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
+			is_escape_or_pause = true
+			
+	if is_escape_or_pause:
+		if get_viewport():
+			get_viewport().set_input_as_handled()
 		
 		# If options overlay is currently showing, close it and return to pause menu
 		if _options_overlay != null and is_instance_valid(_options_overlay) and _options_overlay.visible:
