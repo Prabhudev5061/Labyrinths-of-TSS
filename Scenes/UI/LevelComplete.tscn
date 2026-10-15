@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3 uid="uid://clevel_complete"]
 
 [ext_resource type="Theme" uid="uid://cui_theme_main" path="res://Resources/ui_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://Scripts/UI/level_complete.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://dwfpymb5ko4qw" path="res://Scripts/UI/level_complete.gd" id="2_script"]
 [ext_resource type="PackedScene" uid="uid://cmenu_background" path="res://Scenes/UI/MenuBackground.tscn" id="3_bg"]
 [ext_resource type="PackedScene" uid="uid://ctext_button" path="res://Scenes/UI/TextButton.tscn" id="4_text_btn"]
 
