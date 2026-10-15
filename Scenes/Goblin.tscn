@@ -1,12 +1,15 @@
 [gd_scene format=3 uid="uid://dl1ips1xnhvqf"]
 
+[ext_resource type="Script" path="res://Scripts/Goblin.gd" id="1_goblin_script"]
 [ext_resource type="Texture2D" uid="uid://wwnkrcbqjn44" path="res://Assets/Enemies/Goblin/Attack.png" id="1_c8wau"]
 [ext_resource type="Texture2D" uid="uid://cruntrinuherx" path="res://Assets/Enemies/Goblin/Attack2.png" id="2_xxja1"]
+[ext_resource type="Texture2D" uid="uid://dfwqbxrjak2w4" path="res://Assets/Enemies/Goblin/Death.png" id="3_death"]
 [ext_resource type="Texture2D" uid="uid://bspy4a6fdlx5o" path="res://Assets/Enemies/Goblin/Take Hit.png" id="4_jr43s"]
 [ext_resource type="Texture2D" uid="uid://dw0jlvyw8huu2" path="res://Assets/Enemies/Goblin/Idle.png" id="5_m62qr"]
 [ext_resource type="Texture2D" uid="uid://byikntb125my8" path="res://Assets/Enemies/Goblin/Run.png" id="6_y84u7"]
 [ext_resource type="Script" uid="uid://c5hhc5xev2tmy" path="res://Scripts/HitBox.gd" id="7_83w5t"]
 [ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="8_prxkr"]
+[ext_resource type="Script" path="res://Scripts/interactable.gd" id="9_interactable"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_vw7m6"]
 atlas = ExtResource("1_c8wau")
@@ -71,6 +74,22 @@ region = Rect2(900, 0, 150, 150)
 [sub_resource type="AtlasTexture" id="AtlasTexture_52wrc"]
 atlas = ExtResource("2_xxja1")
 region = Rect2(1050, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_0"]
+atlas = ExtResource("3_death")
+region = Rect2(0, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_1"]
+atlas = ExtResource("3_death")
+region = Rect2(150, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_2"]
+atlas = ExtResource("3_death")
+region = Rect2(300, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_3"]
+atlas = ExtResource("3_death")
+region = Rect2(450, 0, 150, 150)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8mffd"]
 atlas = ExtResource("4_jr43s")
@@ -163,7 +182,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_0y2dh")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack",
 "speed": 8.0
 }, {
@@ -192,8 +211,25 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_52wrc")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Attack2",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_death_3")
+}],
+"loop": 0,
+"name": &"Death",
 "speed": 8.0
 }, {
 "frames": [{
@@ -209,7 +245,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_sdbg7")
 }],
-"loop": 1,
+"loop": 0,
 "name": &"Hit",
 "speed": 8.0
 }, {
@@ -269,13 +305,16 @@ size = Vector2(53, 34)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(28, 35)
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=737882245]
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 32.0
+
+[node name="Goblin" type="CharacterBody2D" unique_id=737882245]
+script = ExtResource("1_goblin_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=219776377]
 sprite_frames = SubResource("SpriteFrames_vu3c0")
 animation = &"Idle"
 autoplay = "Idle"
-frame_progress = 0.1979559
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1490223435]
 position = Vector2(-1, 8.5)
@@ -283,6 +322,8 @@ shape = SubResource("RectangleShape2D_nk8u2")
 
 [node name="HitBox" type="Area2D" parent="." unique_id=546412787]
 script = ExtResource("7_83w5t")
+team = 1
+damage = 12
 metadata/_custom_type_script = "uid://c5hhc5xev2tmy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox" unique_id=206467746]
@@ -291,11 +332,32 @@ shape = SubResource("RectangleShape2D_qml2g")
 
 [node name="HurtBox" type="Area2D" parent="." unique_id=2027771935]
 script = ExtResource("8_prxkr")
+team = 1
 metadata/_custom_type_script = "uid://d4jp3yj7lhnyi"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtBox" unique_id=830678958]
 position = Vector2(-1, 8.5)
 shape = SubResource("RectangleShape2D_vu3c0")
+
+[node name="GrappleLine" type="Line2D" parent="." unique_id=293847192]
+visible = false
+width = 2.0
+default_color = Color(0.2, 0.8, 0.4, 0.9)
+
+[node name="WallRay" type="RayCast2D" parent="." unique_id=384918291]
+position = Vector2(10, 4)
+target_position = Vector2(16, 0)
+collision_mask = 1
+
+[node name="LedgeRay" type="RayCast2D" parent="." unique_id=482910394]
+position = Vector2(14, 20)
+target_position = Vector2(0, 16)
+collision_mask = 1
+
+[node name="GapRay" type="RayCast2D" parent="." unique_id=592817293]
+position = Vector2(30, 20)
+target_position = Vector2(0, 16)
+collision_mask = 1
 
 [node name="DetectionRays" type="Node2D" parent="." unique_id=1154762040]
 
@@ -307,3 +369,13 @@ target_position = Vector2(150, 0)
 
 [node name="BehindRay" type="RayCast2D" parent="DetectionRays" unique_id=215061348]
 target_position = Vector2(-50, 0)
+
+[node name="Interactable" type="Area2D" parent="." unique_id=892347198]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("9_interactable")
+prompt_text = "Hire Goblin (1 Coin)"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable" unique_id=982347102]
+position = Vector2(-1, 8.5)
+shape = SubResource("CircleShape2D_interact")
