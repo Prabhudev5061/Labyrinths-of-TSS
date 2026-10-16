@@ -375,10 +375,14 @@ Below is the filled-out specification representing the implemented **FlyingEye**
 
 ### 5. Projectile Animations & Active HitBox Windows
 - **Melee Dash Attack**: Frames 4 to 7 (0-based inclusive) driven by `AnimatedSprite2D.frame_changed`.
-- **Laser Projectile**:
-  - While traveling to the player, the `Move` animation is played.
-  - When the projectile hits the player, the `Explosion` animation is played, and the hitbox is active upon impact with the player, stopping movement and deactivating when the explosion finishes.
-  - Impact with terrain/walls triggers the `Explosion` animation without player damage.
+- **Laser Projectile Lifecycle (`FlyingEyeProjectile.gd`)**:
+  - **States**: `FLYING` (plays looping `"Move"`, flies straight towards player with no gravity or homing), `EXPLODING` (stops movement, deactivates HitBox via `set_deferred`, plays non-looping `"Explosion"`, and frees upon animation finish with a 0.8s failsafe timer).
+  - **Spawning**: Spawns strictly at `release_frame` (frame 3 of `"Attack3"`) at `Muzzle.global_position`.
+  - **Source Collision Exception**: Projectile invokes `add_collision_exception_with(source)` on spawn to prevent self-collision with the shooter FlyingEye.
+  - **Arm Time**: An exported `arm_time = 0.05s` ignores terrain contacts within 24 px of the spawn position during launch. Player hits are always valid.
+  - **Dodge Interaction**: When player is dodging with active i-frames (`is_dodge_invincible == true`), the projectile deals no damage, adds a collision exception with the player, and continues traveling through to hit subsequent terrain or expire quietly.
+  - **Max Lifetime / Range**: Quietly frees without explosion upon exceeding `max_lifetime` (4.0s) or `max_range` (600px).
+  - **Player Death / Mid-Windup Cleanup**: If player dies, active projectiles free quietly. If the eye dies mid-wind-up, the attack is canceled and no projectile is spawned.
 
 ### 6. Combat Effects & Drops
 - **Blood**: Spawns Blood.tscn via CombatEffects.spawn_blood

@@ -244,10 +244,37 @@ Defined in [`Scripts/FlyingEye.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/Fl
 ### Invariants & Safety Net Caps
 - **Camera Boundary Lock**: FlyingEye checks active camera bounds each frame and clamps `position.y >= camera_top + margin` so it never escapes upward out of player sight.
 - **Melee HitBox**: Active strictly during frames 4 to 7 of `"Attack"` animation. `hit_box.set_active(false)` on exit.
-- **Projectile Spawning & Lifecycle**: Shooter variant spawns projectile at `Muzzle` on frame 3 of `"Attack3"` animation. The projectile plays the `"Move"` animation while traveling. Upon hitting the player or geometry, damage is applied once, the hitbox is immediately deactivated, and the `"Explosion"` animation plays before the projectile is freed.
+- **Projectile Spawning & Lifecycle**: Shooter variant spawns projectile at `Muzzle` on frame 3 of `"Attack3"` animation.
 - **Persistent Shader**: ShaderMaterial is preserved during hit-flash via `flash_modifier` shader uniform, preventing replacement by standard white hit-flash shader.
 - **FSM Safety Caps**:
   - `max_hit_time: float = 0.6s`: Recovers from HIT if stun disrupted.
   - `max_attack_time: float = 1.4s`: Restores fly locomotion if attack animation stalls.
   - `max_detect_time: float = 1.0s`: Forces chase if alert pose hangs.
+
+---
+
+## 10. FlyingEyeProjectile FSM & Lifecycle
+
+Defined in [`Scripts/FlyingEyeProjectile.gd`](file:///d:/Godot/labyrinth-of-tss/Scripts/FlyingEyeProjectile.gd).
+
+### States (`enum State`)
+- `FLYING`: Traverses in a straight trajectory towards the target position acquired at firing without gravity or homing.
+  - Animation: Looping `"Move"` animation.
+  - HitBox: Active (`team = ENEMY`, damage = 15).
+  - Rotated to match flight angle.
+- `EXPLODING`: Impact reaction state.
+  - Movement: Velocity zeroed (`Vector2.ZERO`).
+  - HitBox: Immediately deactivated via `set_deferred("monitoring", false)` and `set_deferred("monitorable", false)`.
+  - Collision: `collision_shape.set_deferred("disabled", true)`.
+  - Animation: Non-looping `"Explosion"` animation.
+  - Cleanup: `queue_free()` called upon `sprite.animation_finished`, with a 0.8s failsafe timer in case animation is missing or stalls.
+
+### Lifecycle Guards & Collision Rules
+1. **Source Collision Exception**: Shooter passes `self` to `proj.setup()`, which calls `add_collision_exception_with(source)` on spawn to prevent the projectile from detonating inside the shooter's own collider or hurtbox.
+2. **Arm Time (`arm_time = 0.05s`)**: Wall and terrain contacts within 24 px of the spawn position are ignored during the first 0.05 seconds of flight. Player hits remain valid at all times.
+3. **Friendly Fire Exception**: Projectile ignores colliders belonging to the `"enemy"` group (`team = ENEMY`).
+4. **Player Dodge Interaction**: If the projectile collides with a player who is currently dodging with active i-frames (`is_dodge_invincible == true`), the projectile deals no damage, adds a collision exception with the player, continues flying in a straight line, and detonates against the next terrain obstacle or expires quietly.
+5. **Quiet Free on Max Lifetime / Range**: At `max_lifetime` (4.0s) or `max_range` (600.0px), the projectile is freed quietly without playing the explosion animation.
+6. **Cancellation on Player Death**: Projectile connects to player's `died` signal; if player dies while projectile is in flight, it frees quietly.
+7. **Single Explosion Guard**: A boolean `_exploding` flag guarantees explosion logic and animation only start once.
 

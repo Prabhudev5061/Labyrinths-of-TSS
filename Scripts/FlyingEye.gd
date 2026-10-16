@@ -530,7 +530,7 @@ func _on_frame_changed() -> void:
 	if variant == Variant.MELEE:
 		_update_attack_hitbox()
 	elif variant == Variant.PROJECTILE:
-		# Projectile release on frame 3
+		# Projectile release exactly at frame 3 of Attack3
 		if enemysprite and enemysprite.animation == "Attack3" and enemysprite.frame == 3:
 			_spawn_projectile()
 
@@ -547,18 +547,39 @@ func _spawn_projectile() -> void:
 	if scene_root == null:
 		return
 	
+	var spawn_pos = muzzle.global_position if muzzle != null else global_position + Vector2(16 * facing, 0)
+	var shoot_dir = (player.global_position - spawn_pos).normalized() if (player != null and is_instance_valid(player)) else Vector2(facing, 0)
+	
+	# Check line of sight from eye center to muzzle and from muzzle to target
+	var space_state = get_world_2d().direct_space_state
+	if space_state != null:
+		var q_muzzle = PhysicsRayQueryParameters2D.create(global_position, spawn_pos, 1)
+		q_muzzle.exclude = [get_rid()]
+		var res_muzzle = space_state.intersect_ray(q_muzzle)
+		if not res_muzzle.is_empty():
+			# Muzzle sits inside or is blocked by terrain
+			return
+		
+		if player != null and is_instance_valid(player):
+			var q_target = PhysicsRayQueryParameters2D.create(spawn_pos, player.global_position, 1)
+			q_target.exclude = [get_rid()]
+			var res_target = space_state.intersect_ray(q_target)
+			if not res_target.is_empty():
+				var hit_col = res_target.get("collider")
+				if hit_col != player and (hit_col == null or not hit_col.is_in_group("player")):
+					# Line of sight to target blocked by terrain
+					return
+	
 	var proj = PROJECTILE_SCENE.instantiate() as Node2D
 	if proj == null:
 		return
 	
-	var spawn_pos = muzzle.global_position if muzzle != null else global_position + Vector2(16 * facing, 0)
-	var shoot_dir = (player.global_position - spawn_pos).normalized() if (player != null and is_instance_valid(player)) else Vector2(facing, 0)
-	
+	proj.global_position = spawn_pos
 	scene_root.add_child(proj)
 	if proj.has_method("setup"):
-		proj.setup(spawn_pos, shoot_dir, attack_damage)
-	else:
-		proj.global_position = spawn_pos
+		proj.setup(spawn_pos, shoot_dir, attack_damage, self)
+	elif proj.has_method("launch"):
+		proj.launch(shoot_dir, 160.0, attack_damage, self)
 
 
 func _on_animation_changed() -> void:
