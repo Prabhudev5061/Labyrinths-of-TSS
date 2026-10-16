@@ -42,6 +42,9 @@ enum State { IDLE, WANDER, FOLLOW, CHASE, JUMP, ATTACK, HIT, DEAD }
 @export var orb_count: int = 3
 @export var custom_heal_per_orb: int = 0
 
+enum Tier { STANDARD, FODDER }
+@export var tier: Tier = Tier.STANDARD
+
 @export_group("Balance Integration")
 @export var use_balance_table: bool = true
 @export var balance_resource: Resource = null
@@ -105,6 +108,17 @@ func _ready() -> void:
 			attack_damage = stats["attack_damage"]
 			heal_amount = stats["heal_amount"]
 			orb_count = stats["orb_count"]
+	
+	if tier == Tier.FODDER:
+		is_hired = false
+		max_health = 30
+		attack_damage = 6
+		heal_amount = 12
+		orb_count = 4
+		if interactable != null and is_instance_valid(interactable):
+			interactable.queue_free()
+			interactable = null
+		_apply_fodder_visuals()
 	
 	health = max_health
 	
@@ -742,7 +756,21 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	if tree:
 		CombatEffects.spawn_blood(tree, hit_pos, hit_dir, damage)
 	if enemysprite:
-		CombatEffects.blink_sprite(enemysprite, blink_duration)
+		if enemysprite.material is ShaderMaterial:
+			var sm = enemysprite.material as ShaderMaterial
+			var tween = enemysprite.create_tween()
+			if tween:
+				for i in range(3):
+					tween.tween_method(func(val: float):
+						if is_instance_valid(sm):
+							sm.set_shader_parameter("flash_modifier", val)
+					, 1.0, 0.0, blink_duration / 3.0)
+				tween.finished.connect(func():
+					if is_instance_valid(sm):
+						sm.set_shader_parameter("flash_modifier", 0.0)
+				)
+		else:
+			CombatEffects.blink_sprite(enemysprite, blink_duration)
 	
 	damaged.emit(damage, hit_pos, hit_dir)
 	
@@ -811,3 +839,16 @@ func _on_animation_finished() -> void:
 				hit_box.set_active(false)
 			if not IsDead:
 				change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
+
+
+func _apply_fodder_visuals() -> void:
+	if enemysprite:
+		var mat = ShaderMaterial.new()
+		mat.shader = preload("res://Shaders/variant_tint.gdshader")
+		mat.set_shader_parameter("tint_color", Color(0.7, 0.9, 0.4, 1.0))
+		mat.set_shader_parameter("tint_strength", 0.65)
+		mat.set_shader_parameter("flash_modifier", 0.0)
+		enemysprite.material = mat
+		enemysprite.scale = Vector2(0.85, 0.85)
+		enemysprite.speed_scale = 0.82
+

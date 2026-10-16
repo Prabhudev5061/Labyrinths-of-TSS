@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c_skeleton_fodder"]
+
+[ext_resource type="PackedScene" uid="uid://c1qjq46ru2r17" path="res://Scenes/Skeleton.tscn" id="1_base"]
+
+[node name="Skeleton_Fodder" instance=ExtResource("1_base")]
+tier = 1

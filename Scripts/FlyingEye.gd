@@ -49,6 +49,9 @@ enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
 @export var orb_count: int = 5
 @export var custom_heal_per_orb: int = 0
 
+enum Tier { STANDARD, FODDER }
+@export var tier: Tier = Tier.STANDARD
+
 @export_group("Balance Integration")
 @export var use_balance_table: bool = true
 @export var balance_resource: Resource = null
@@ -122,6 +125,14 @@ func _ready() -> void:
 			heal_amount = stats["heal_amount"]
 			orb_count = stats["orb_count"]
 	
+	if tier == Tier.FODDER:
+		max_health = 20
+		attack_damage = 6
+		heal_amount = 10
+		orb_count = 5
+		if variant != Variant.PROJECTILE:
+			_apply_fodder_visuals()
+	
 	health = max_health
 	
 	if attack_options.is_empty():
@@ -170,6 +181,20 @@ func _apply_purple_shader() -> void:
 			mat.set_shader_parameter("tint_color", Color(0.78, 0.25, 0.98, 1.0))
 			enemysprite.material = mat
 			_original_material = mat
+
+
+func _apply_fodder_visuals() -> void:
+	if enemysprite:
+		var mat = ShaderMaterial.new()
+		mat.shader = preload("res://Shaders/variant_tint.gdshader")
+		mat.set_shader_parameter("tint_color", Color(0.7, 0.9, 0.4, 1.0))
+		mat.set_shader_parameter("tint_strength", 0.65)
+		mat.set_shader_parameter("flash_modifier", 0.0)
+		enemysprite.material = mat
+		_original_material = mat
+		enemysprite.scale = Vector2(0.85, 0.85)
+		enemysprite.speed_scale = 0.82
+
 
 
 var _death_anim_done: bool = false
@@ -645,7 +670,7 @@ func take_damage(damage: int, hit_position: Vector2 = Vector2.INF, hit_direction
 	if tree:
 		CombatEffects.spawn_blood(tree, hit_pos, hit_dir, damage)
 	if enemysprite:
-		if variant == Variant.PROJECTILE and _original_material is ShaderMaterial:
+		if (variant == Variant.PROJECTILE or tier == Tier.FODDER) and _original_material is ShaderMaterial:
 			enemysprite.material = _original_material
 			var sm = _original_material as ShaderMaterial
 			var tween = enemysprite.create_tween()

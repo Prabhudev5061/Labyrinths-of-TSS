@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c_mushroom_fodder"]
+
+[ext_resource type="PackedScene" uid="uid://7qvw5e7amh62" path="res://Scenes/Mushroom.tscn" id="1_base"]
+
+[node name="Mushroom_Fodder" instance=ExtResource("1_base")]
+tier = 1

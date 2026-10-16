@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c_flyingeye_fodder"]
+
+[ext_resource type="PackedScene" uid="uid://d3dxrphqxlfns" path="res://Scenes/FlyingEye.tscn" id="1_base"]
+
+[node name="FlyingEye_Fodder" instance=ExtResource("1_base")]
+tier = 1
