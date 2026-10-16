@@ -61,8 +61,20 @@ var jump_buffer_timer: float = 0.0
 @export var void_death_delay: float = 0.3
 @export var restart_fade_time: float = 0.25
 
+@export_group("Death Physics & Landing")
+## Deceleration applied to horizontal velocity while dead.
+@export var death_friction: float = 400.0
+## Maximum downward vertical velocity (terminal velocity) while falling.
+@export var max_fall_speed: float = 450.0
+## Maximum seconds to wait for death animation and landing before forcing level restart.
+@export var max_death_wait: float = 1.5
+
 var is_hit_stunned: bool = false
 var hit_stun_timer: float = 0.0
+var _death_anim_finished: bool = false
+var _death_landed: bool = false
+var _death_wait_timer: float = 0.0
+var _is_void_death: bool = false
 var is_invincible: bool = false
 var invincibility_timer: float = 0.0
 
@@ -131,8 +143,9 @@ func _ready():
 
 
 func _physics_process(delta: float) -> void:
-	# Stop all player control while dead
+	# Process falling, landing, and deceleration while dead
 	if IsDead or current_state == State.DEAD:
+		_process_dead(delta)
 		return
 	
 	# Process timers
@@ -365,7 +378,6 @@ func _enter_state(s: State) -> void:
 					Sprite.play("grapple")
 		State.DEAD:
 			IsDead = true
-			velocity = Vector2.ZERO
 			if hit_box:
 				hit_box.set_active(false)
 			if hurt_box:
@@ -693,17 +705,26 @@ func die(is_void: bool = false):
 	IsAttacking = false
 	is_hit_stunned = false
 	hit_stun_timer = 0.0
-	is_invincible = false
-	invincibility_timer = 0.0
+	is_invincible = true
+	invincibility_timer = 999.0
+	_is_void_death = is_void
+	_death_anim_finished = false
+	_death_landed = is_on_floor()
+	_death_wait_timer = 0.0
 	
-	# Stop movement
-	velocity = Vector2.ZERO
-	
-	# Disable attack hitbox & hurtbox
+	# Disable attack hitbox & hurtbox so player cannot damage or be damaged while dead
 	if hit_box:
 		hit_box.set_active(false)
 	if hurt_box:
 		hurt_box.set_active(false)
+	
+	# Ignore collisions with enemies so corpse neither pushes nor gets pushed by enemies
+	var tree = get_tree() if is_inside_tree() else Engine.get_main_loop() as SceneTree
+	if tree != null:
+		var enemies = tree.get_nodes_in_group("enemy")
+		for e in enemies:
+			if e is CollisionObject2D and is_instance_valid(e):
+				add_collision_exception_with(e)
 	
 	# Reset shader flash if any
 	if Sprite and Sprite.material is ShaderMaterial:
@@ -713,19 +734,45 @@ func die(is_void: bool = false):
 	died.emit(is_void)
 	
 	# Clean up any active heal orbs in flight
-	var tree = get_tree() if is_inside_tree() else Engine.get_main_loop() as SceneTree
 	if tree != null:
 		tree.call_group("heal_orbs", "queue_free")
 	
 	if is_void:
+		velocity = Vector2.ZERO
 		if tree != null:
 			tree.create_timer(void_death_delay).timeout.connect(_on_death_delay_timeout)
 	else:
 		if Sprite and Sprite.sprite_frames.has_animation("Death"):
 			Sprite.play("Death")
 		else:
-			if tree != null:
-				tree.create_timer(death_delay).timeout.connect(_on_death_delay_timeout)
+			_death_anim_finished = true
+
+
+func _process_dead(delta: float) -> void:
+	if _is_void_death:
+		return
+	
+	_death_wait_timer += delta
+	
+	# Horizontal velocity decays to 0 with death_friction
+	velocity.x = move_toward(velocity.x, 0.0, death_friction * delta)
+	
+	# Apply gravity and cap at max_fall_speed
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + Gravity * delta, max_fall_speed)
+	else:
+		_death_landed = true
+	
+	# Floor snapping stays active to properly ride moving platforms
+	floor_snap_length = 14.0
+	move_and_slide()
+	
+	if is_on_floor():
+		_death_landed = true
+	
+	# Restart when both animation finished and landed, or if max wait timeout reached
+	if (_death_anim_finished and _death_landed) or (_death_wait_timer >= max_death_wait):
+		restart_level()
 
 
 ## Called when entering a void / KillZone area. Bypasses invincibility and prompts death flow.
@@ -742,7 +789,38 @@ func die_instantly() -> void:
 	die(false)
 
 
+## If true, restart_level() records death and sets _is_restarting without reloading the scene tree.
+@export var disable_auto_restart: bool = false
 var _is_restarting: bool = false
+
+
+## Resets the player instance to alive/idle state without reloading the scene tree.
+func reset_after_death() -> void:
+	IsDead = false
+	is_invincible = false
+	invincibility_timer = 0.0
+	_is_restarting = false
+	_death_anim_finished = false
+	_death_landed = false
+	_death_wait_timer = 0.0
+	_is_void_death = false
+	is_grappling = false
+	is_dodging = false
+	is_dodge_invincible = false
+	is_hit_stunned = false
+	hit_stun_timer = 0.0
+	dodge_timer = 0.0
+	Health = MaxHealth
+	health_changed.emit(Health, MaxHealth)
+	if hurt_box:
+		hurt_box.set_active(true)
+	if hit_box:
+		hit_box.set_active(false)
+	current_state = State.IDLE
+	previous_state = State.IDLE
+	_enter_state(State.IDLE)
+	if Sprite:
+		Sprite.play("Idle")
 
 
 ## Reloads the current scene, optionally performing a short fade to black.
@@ -756,6 +834,9 @@ func restart_level() -> void:
 	# Ensure normal engine time scale and unpaused state
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	
+	if disable_auto_restart:
+		return
 	
 	if restart_fade_time > 0.0 and is_inside_tree() and get_tree().current_scene != null:
 		var canvas = CanvasLayer.new()
@@ -790,7 +871,9 @@ func on_animation_finished():
 			_recover_to_locomotion()
 	
 	elif Sprite.animation == "Death":
-		restart_level()
+		_death_anim_finished = true
+		if _death_landed or _death_wait_timer >= max_death_wait:
+			restart_level()
 
 
 func _on_death_delay_timeout() -> void:

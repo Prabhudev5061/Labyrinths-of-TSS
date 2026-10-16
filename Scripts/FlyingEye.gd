@@ -70,6 +70,9 @@ enum State { IDLE, WANDER, DETECT, CHASE, ATTACK, HIT, DEAD }
 @export var max_attack_time: float = 1.4
 @export var max_detect_time: float = 1.0
 
+@export_group("Death Physics")
+@export var fall_on_death: bool = true
+
 var _state_timer: float = 0.0
 
 # Runtime State
@@ -165,13 +168,21 @@ func _apply_purple_shader() -> void:
 			var mat = ShaderMaterial.new()
 			mat.shader = PURPLE_SHADER
 			mat.set_shader_parameter("tint_color", Color(0.78, 0.25, 0.98, 1.0))
-			mat.set_shader_parameter("tint_strength", 0.70)
 			enemysprite.material = mat
 			_original_material = mat
 
 
+var _death_anim_done: bool = false
+
 func _physics_process(delta: float) -> void:
 	if IsDead or current_state == State.DEAD:
+		if fall_on_death and not is_on_floor():
+			velocity.y = minf(velocity.y + 600.0 * delta, 400.0)
+			velocity.x = move_toward(velocity.x, 0.0, 200.0 * delta)
+			move_and_slide()
+		else:
+			if _death_anim_done:
+				call_deferred("queue_free")
 		return
 	
 	_hover_time += delta
@@ -281,13 +292,17 @@ func change_state(new_state: State) -> void:
 			is_hit_stunned = false
 			is_attacking = false
 			_has_hit_current_swing = false
-			velocity = Vector2.ZERO
+			_death_anim_done = false
 			if hit_box:
 				hit_box.set_active(false)
 			if hurt_box:
 				hurt_box.set_active(false)
-			if collision_shape:
-				collision_shape.set_deferred("disabled", true)
+			if player != null and is_instance_valid(player):
+				add_collision_exception_with(player)
+			if not fall_on_death:
+				velocity = Vector2.ZERO
+				if collision_shape:
+					collision_shape.set_deferred("disabled", true)
 			if enemysprite and enemysprite.sprite_frames.has_animation("Death"):
 				enemysprite.play("Death")
 
@@ -692,7 +707,18 @@ func _on_animation_finished() -> void:
 	
 	var anim = enemysprite.animation
 	if anim == "Death":
-		call_deferred("queue_free")
+		_death_anim_done = true
+		if not fall_on_death or is_on_floor():
+			call_deferred("queue_free")
+		else:
+			var tree = get_tree()
+			if tree != null:
+				tree.create_timer(1.0).timeout.connect(func():
+					if is_instance_valid(self):
+						call_deferred("queue_free")
+				)
+			else:
+				call_deferred("queue_free")
 	elif anim == "Hit":
 		if variant == Variant.PROJECTILE and _original_material != null:
 			enemysprite.material = _original_material

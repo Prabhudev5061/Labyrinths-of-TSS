@@ -199,8 +199,17 @@ func _apply_team_and_group() -> void:
 			interactable.is_interactable = true
 
 
+var _death_anim_done: bool = false
+
 func _physics_process(delta: float) -> void:
 	if IsDead or current_state == State.DEAD:
+		if not is_on_floor():
+			velocity.y = minf(velocity.y + gravity * delta, 450.0)
+			velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+			move_and_slide()
+		else:
+			if _death_anim_done:
+				call_deferred("queue_free")
 		return
 	
 	_find_player()
@@ -384,13 +393,13 @@ func change_state(new_state: State) -> void:
 			is_hit_stunned = false
 			is_attacking = false
 			_has_hit_current_swing = false
-			velocity = Vector2.ZERO
+			_death_anim_done = false
 			if hit_box:
 				hit_box.set_active(false)
 			if hurt_box:
 				hurt_box.set_active(false)
-			if collision_shape:
-				collision_shape.set_deferred("disabled", true)
+			if player != null and is_instance_valid(player):
+				add_collision_exception_with(player)
 			if enemysprite and enemysprite.sprite_frames.has_animation("Death"):
 				enemysprite.play("Death")
 
@@ -779,7 +788,18 @@ func _on_animation_finished() -> void:
 	
 	var anim = enemysprite.animation
 	if anim == "Death":
-		call_deferred("queue_free")
+		_death_anim_done = true
+		if is_on_floor():
+			call_deferred("queue_free")
+		else:
+			var tree = get_tree()
+			if tree != null:
+				tree.create_timer(1.0).timeout.connect(func():
+					if is_instance_valid(self):
+						call_deferred("queue_free")
+				)
+			else:
+				call_deferred("queue_free")
 	elif anim == "Hit":
 		if current_state == State.HIT and hit_stun_timer <= 0.0 and not IsDead:
 			change_state(State.CHASE if combat_target != null else (State.FOLLOW if is_hired else State.IDLE))
