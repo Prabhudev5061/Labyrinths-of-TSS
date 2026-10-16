@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/FlyingEye_Shooter.tscn" id="20_flying_shooter"]
 [ext_resource type="PackedScene" path="res://Scenes/SafeZone.tscn" id="21_safezone"]
 [ext_resource type="Script" path="res://Scripts/level_rules.gd" id="22_level_rules"]
+[ext_resource type="Script" path="res://Scripts/fodder_director.gd" id="23_fodder_director"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2v7ry"]
 texture = ExtResource("2_wfdhh")
@@ -344,6 +345,7 @@ position = Vector2(1319, 196)
 [node name="LevelRules" type="Node" parent="."]
 script = ExtResource("22_level_rules")
 enable_bleed = true
+fodder_enabled = true
 
 [node name="SafeZone_Spawn" parent="." instance=ExtResource("21_safezone")]
 position = Vector2(183, 154)
@@ -352,4 +354,7 @@ radius = 60.0
 [node name="SafeZone_Goblin" parent="." instance=ExtResource("21_safezone")]
 position = Vector2(863, 167)
 radius = 70.0
+
+[node name="FodderDirector" type="Node2D" parent="."]
+script = ExtResource("23_fodder_director")
 

@@ -21,3 +21,15 @@ func _ready() -> void:
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, aura_color)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, border_color, 1.5)
+
+
+func contains_point(pos: Vector2) -> bool:
+	var col = find_child("CollisionShape2D", false, false) as CollisionShape2D
+	if col and col.shape:
+		if col.shape is CircleShape2D:
+			return global_position.distance_to(pos) <= (col.shape as CircleShape2D).radius
+		elif col.shape is RectangleShape2D:
+			var half_size = (col.shape as RectangleShape2D).size * 0.5
+			var local_pos = pos - global_position
+			return abs(local_pos.x) <= half_size.x and abs(local_pos.y) <= half_size.y
+	return global_position.distance_to(pos) <= radius

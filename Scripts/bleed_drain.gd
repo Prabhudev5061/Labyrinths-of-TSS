@@ -111,9 +111,13 @@ func _check_safe_zone() -> bool:
 	var zones = get_tree().get_nodes_in_group("safe_zone")
 	for zone in zones:
 		if is_instance_valid(zone) and zone is Node2D:
-			var rad = zone.radius if "radius" in zone else 60.0
-			if player.global_position.distance_to(zone.global_position) <= rad:
-				return true
+			if zone.has_method("contains_point"):
+				if zone.contains_point(player.global_position):
+					return true
+			else:
+				var rad = zone.radius if "radius" in zone else 60.0
+				if player.global_position.distance_to(zone.global_position) <= rad:
+					return true
 	return false
 
 
