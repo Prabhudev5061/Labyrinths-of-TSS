@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BleedSettings" load_steps=2 format=3 uid="uid://bleedsettings001"]
+
+[ext_resource type="Script" path="res://Scripts/bleed_settings.gd" id="1_bleed"]
+
+[resource]
+script = ExtResource("1_bleed")
+base_bleed_rate = 2.0
+bleed_floor = 1
+grace_period_on_spawn = 3.0
+kill_grace_duration = 2.0
+kill_chain_decay_bonus = 0.5
+max_kill_grace = 6.0
+enabled_by_default = true

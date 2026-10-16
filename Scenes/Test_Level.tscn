@@ -19,6 +19,8 @@
 [ext_resource type="PackedScene" uid="uid://dl1ips1xnhvqf" path="res://Scenes/Goblin.tscn" id="18_goblin"]
 [ext_resource type="PackedScene" path="res://Scenes/FlyingEye_Melee.tscn" id="19_flying_melee"]
 [ext_resource type="PackedScene" path="res://Scenes/FlyingEye_Shooter.tscn" id="20_flying_shooter"]
+[ext_resource type="PackedScene" path="res://Scenes/SafeZone.tscn" id="21_safezone"]
+[ext_resource type="Script" path="res://Scripts/level_rules.gd" id="22_level_rules"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2v7ry"]
 texture = ExtResource("2_wfdhh")
@@ -338,3 +340,16 @@ position = Vector2(1231, 196)
 
 [node name="Platform_Breakable" parent="." unique_id=443821727 instance=ExtResource("15_cqlqb")]
 position = Vector2(1319, 196)
+
+[node name="LevelRules" type="Node" parent="."]
+script = ExtResource("22_level_rules")
+enable_bleed = true
+
+[node name="SafeZone_Spawn" parent="." instance=ExtResource("21_safezone")]
+position = Vector2(183, 154)
+radius = 60.0
+
+[node name="SafeZone_Goblin" parent="." instance=ExtResource("21_safezone")]
+position = Vector2(863, 167)
+radius = 70.0
+

@@ -694,6 +694,16 @@ func heal(amount: int) -> void:
 	health_changed.emit(Health, MaxHealth)
 
 
+## Directly applies non-lethal bleed health reduction without hit reaction, camera shake, or invincibility.
+func apply_bleed(amount: int, floor_hp: int = 1) -> void:
+	if IsDead or current_state == State.DEAD:
+		return
+	if Health <= floor_hp:
+		return
+	Health = maxi(floor_hp, Health - amount)
+	health_changed.emit(Health, MaxHealth)
+
+
 func die(is_void: bool = false):
 	if IsDead or current_state == State.DEAD:
 		return
@@ -821,6 +831,9 @@ func reset_after_death() -> void:
 	_enter_state(State.IDLE)
 	if Sprite:
 		Sprite.play("Idle")
+	var bd = get_node_or_null("BleedDrain")
+	if bd and bd.has_method("reset_bleed"):
+		bd.reset_bleed()
 
 
 ## Reloads the current scene, optionally performing a short fade to black.

@@ -336,3 +336,27 @@ func _spawn_heal_sparkle() -> void:
 	if ce and health_bar:
 		var spawn_pos = health_bar.global_position + Vector2(health_bar.size.x * (float(health_bar.value) / float(max(health_bar.max_value, 1.0))), health_bar.size.y / 2.0)
 		ce.spawn_pickup_burst(self, spawn_pos, Color(0.35, 1.0, 0.45, 1.0), Color(0.85, 1.0, 0.85, 1.0))
+
+
+var _is_bleeding: bool = false
+var _in_grace: bool = false
+
+## Updates the health bar appearance based on active bleed drain or grace period.
+func set_bleed_status(is_bleeding: bool, in_grace: bool) -> void:
+	if _is_bleeding == is_bleeding and _in_grace == in_grace:
+		return
+	_is_bleeding = is_bleeding
+	_in_grace = in_grace
+	
+	if not health_bar:
+		return
+	
+	if _flash_tween != null and _flash_tween.is_valid():
+		return
+	
+	if _is_bleeding:
+		health_bar.modulate = Color(1.15, 0.75, 0.75, 1.0)
+	elif _in_grace:
+		health_bar.modulate = Color(0.88, 0.88, 0.95, 1.0)
+	else:
+		health_bar.modulate = Color.WHITE

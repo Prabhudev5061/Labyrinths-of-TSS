@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://d4jp3yj7lhnyi" path="res://Scripts/HurtBox.gd" id="10_yoq75"]
 [ext_resource type="Script" uid="uid://bf350k6myafuc" path="res://Scripts/grapple_control.gd" id="11_ksbbd"]
 [ext_resource type="Script" uid="uid://cgg08f6quam8v" path="res://Scripts/player_camera.gd" id="12_camera"]
+[ext_resource type="Script" path="res://Scripts/bleed_drain.gd" id="13_bleed"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vu3c0"]
 size = Vector2(11, 34)
@@ -562,3 +563,7 @@ collision_mask = 8
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea" unique_id=1948291021]
 position = Vector2(-2.5, 20)
 shape = SubResource("CircleShape2D_interact")
+
+[node name="BleedDrain" type="Node" parent="."]
+script = ExtResource("13_bleed")
+
